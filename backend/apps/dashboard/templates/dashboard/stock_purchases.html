@@ -1,0 +1,28 @@
+{% extends 'dashboard/base.html' %}{% load kasho %}
+{% block title %}المشتريات{% endblock %}
+{% block main %}
+<div class="bar"><div class="grow"><h1>المستودع</h1></div><a class="btn" href="{% url 'dash:purchase_new' r.id %}">➕ فاتورة شراء</a></div>
+{% include 'dashboard/_stock_tabs.html' %}
+<div class="card"><h2>فواتير الشراء</h2><table>
+  <tr><th>التاريخ</th><th>المورّد</th><th>الفرع</th><th class="num">المجموع</th><th class="num">المدفوع</th><th class="num">الباقي</th><th></th></tr>
+  {% for p in purchases %}<tr>
+    <td>{{ p.date|date:"Y/m/d" }}{% if p.invoice_no %}<br><span class="muted">#{{ p.invoice_no }}</span>{% endif %}</td>
+    <td>{{ p.supplier.name|default:"—" }}</td><td>{{ p.branch.name }}</td>
+    <td class="num"><b>{{ p.total|money }}</b></td><td class="num">{{ p.paid|money }}</td>
+    <td class="num">{% if p.due > 0 %}<b style="color:var(--accent)">{{ p.due|money }}</b>{% else %}<span class="pill ok">مدفوعة</span>{% endif %}</td>
+    <td><details><summary class="muted" style="cursor:pointer">التفاصيل</summary>
+      {% for l in p.lines.all %}<div>{{ l.ingredient.name }}: {{ l.qty|qty }} {{ l.ingredient.get_unit_display }} × {{ l.unit_price|money }} = {{ l.line_total|money }}</div>{% endfor %}
+      {% if p.note %}<div class="muted">{{ p.note }}</div>{% endif %}
+      {% if p.due > 0 %}<form class="bar" method="post" style="margin:6px 0 0">{% csrf_token %}<input type="hidden" name="do" value="pay"><input type="hidden" name="purchase" value="{{ p.id }}">
+        <input name="amount" dir="ltr" placeholder="دفعة للمورّد" style="width:130px"><button class="btn sm">دفع</button></form>{% endif %}
+    </details></td>
+  </tr>{% empty %}<tr><td class="empty" colspan="7">ما في فواتير لسا</td></tr>{% endfor %}
+</table></div>
+<div class="card"><h2>الموردين</h2>
+  <table>{% for s in suppliers %}<tr><td><b>{{ s.name }}</b>{% if s.phone %} <span class="muted" dir="ltr">{{ s.phone }}</span>{% endif %}</td>
+    <td class="num">{% if s.due %}إلو عنّا <b style="color:var(--accent)">{{ s.due|money }} ل.س</b>{% else %}<span class="muted">ما إلو شي</span>{% endif %}</td></tr>
+  {% empty %}<tr><td class="empty">ما في موردين</td></tr>{% endfor %}</table>
+  <form class="bar" method="post" style="margin-top:12px">{% csrf_token %}<input type="hidden" name="do" value="supplier">
+    <input name="name" placeholder="اسم المورّد" required style="flex:1"><input name="phone" placeholder="الهاتف" dir="ltr"><button class="btn">إضافة</button></form>
+</div>
+{% endblock %}

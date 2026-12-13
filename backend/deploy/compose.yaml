@@ -1,0 +1,27 @@
+# Public demo: kasho.kasemalkhalaf.org. Joins the Teryaq stack's network so
+# its Caddy (service "web") can proxy to this container as "kasho", and Kasho
+# can reach Teryaq Bank as http://bank-api (and the bank its webhook).
+#   cd /opt/kasho && docker compose -f deploy/compose.yaml up -d --build
+services:
+  kasho:
+    build: ..
+    image: kasho
+    container_name: kasho
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      KASHO_WEBROOT: /app/webroot
+    volumes:
+      - kasho_data:/data
+    networks: [teryaq]
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+volumes:
+  kasho_data:
+
+networks:
+  teryaq:
+    name: teryaq-demo_default
+    external: true

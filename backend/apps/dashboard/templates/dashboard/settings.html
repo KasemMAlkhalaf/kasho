@@ -1,0 +1,27 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}الإعدادات{% endblock %}
+{% block main %}
+<h1>الإعدادات</h1>
+<div class="grid g2">
+<form class="card" method="post">{% csrf_token %}<input type="hidden" name="form" value="restaurant">
+  <h2>المطعم</h2>
+  <div class="field"><label>سعر الدولار اليوم (ل.س) <span class="hint">بيستعملو الكاشير لما الزبون يدفع دولار</span></label>
+    <input name="usd_rate" dir="ltr" inputmode="numeric" value="{{ r.usd_rate|floatformat:0 }}" style="font-size:22px;font-weight:800;max-width:220px"></div>
+  <div class="field"><label>اسم المطعم</label><input name="name" value="{{ r.name }}" required></div>
+  <div class="field"><label>الهاتف</label><input name="phone" dir="ltr" value="{{ r.phone }}"></div>
+  <div class="field"><label>العنوان</label><input name="address" value="{{ r.address }}"></div>
+  <button class="btn">حفظ</button>
+</form>
+<div class="card">
+  <h2>الفروع</h2>
+  {% for b in branches %}
+  <form class="bar" method="post">{% csrf_token %}<input type="hidden" name="form" value="branch"><input type="hidden" name="id" value="{{ b.id }}">
+    <input name="name" value="{{ b.name }}" required style="flex:1"><input name="address" value="{{ b.address }}" placeholder="العنوان" style="flex:1">
+    <label class="check" style="margin:0"><input type="checkbox" name="is_active" {% if b.is_active %}checked{% endif %}> فعّال</label>
+    <button class="btn sm ghost">حفظ</button></form>
+  {% endfor %}
+  <form class="bar" method="post" style="margin-top:14px">{% csrf_token %}<input type="hidden" name="form" value="branch">
+    <input name="name" placeholder="فرع جديد" required style="flex:1"><input name="address" placeholder="العنوان" style="flex:1"><button class="btn">إضافة</button></form>
+</div>
+</div>
+{% endblock %}

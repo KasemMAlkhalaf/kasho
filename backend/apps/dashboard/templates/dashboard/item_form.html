@@ -1,0 +1,50 @@
+{% extends 'dashboard/base.html' %}{% load kasho %}
+{% block title %}{% if item %}{{ item.name }}{% else %}صنف جديد{% endif %}{% endblock %}
+{% block main %}
+<h1>{% if item %}تعديل «{{ item.name }}»{% else %}صنف جديد{% endif %}</h1>
+<p class="sub"><a href="{% url 'dash:menu' r.id %}">← رجوع للمنيو</a></p>
+<form class="card" method="post" enctype="multipart/form-data" style="max-width:720px">{% csrf_token %}
+  <div class="grid g2">
+    <div class="field"><label>الاسم</label><input name="name" required value="{% if post %}{{ post.name }}{% else %}{{ item.name }}{% endif %}"></div>
+    <div class="field"><label>القسم</label><select name="category" required>
+      {% for c in categories %}<option value="{{ c.id }}" {% if item and item.category_id == c.id %}selected{% elif not item and default_category == c.id|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+  </div>
+  <div class="field"><label>الصورة <span class="hint">(اختياري) بتطلع للكاشير على زر الصنف. منصغّرها لحالنا.</span></label>
+    <div class="photo-pick">
+      <img id="photo-preview" src="{% if item.image %}{{ item.image.url }}{% endif %}" alt="" {% if not item.image %}hidden{% endif %}>
+      <div>
+        <input type="file" name="image" accept="image/*" id="photo-input">
+        {% if item.image %}<label class="check" style="margin-top:8px"><input type="checkbox" name="remove_image"> شيل الصورة</label>{% endif %}
+      </div>
+    </div>
+  </div>
+  <script>
+    document.getElementById('photo-input').addEventListener('change', e => {
+      const f = e.target.files[0], img = document.getElementById('photo-preview');
+      if (f) { img.src = URL.createObjectURL(f); img.hidden = false; }
+    });
+  </script>
+  <div class="field"><label>وصف <span class="hint">(اختياري)</span></label><input name="description" value="{% if post %}{{ post.description }}{% else %}{{ item.description }}{% endif %}"></div>
+  <div class="field" style="max-width:260px"><label>السعر (ل.س) <span class="hint">إذا ما إلو أحجام</span></label>
+    <input name="price" inputmode="numeric" dir="ltr" value="{% if post %}{{ post.price }}{% elif item %}{{ item.price|floatformat:0 }}{% else %}0{% endif %}"></div>
+
+  <h2 style="margin-top:8px">الأحجام <span class="hint">(اختياري، كل حجم بسعرو)</span></h2>
+  <div id="sizes">
+    {% for s in sizes %}<div class="bar" style="margin-bottom:8px"><input name="size_name" value="{{ s.name }}" placeholder="الحجم"><input name="size_price" value="{{ s.price|floatformat:0 }}" dir="ltr" placeholder="السعر"></div>{% endfor %}
+    <div class="bar" style="margin-bottom:8px"><input name="size_name" placeholder="مثلاً: كبير"><input name="size_price" dir="ltr" placeholder="السعر"></div>
+    <div class="bar" style="margin-bottom:8px"><input name="size_name" placeholder="الحجم"><input name="size_price" dir="ltr" placeholder="السعر"></div>
+  </div>
+
+  {% if groups %}<h2 style="margin-top:8px">الإضافات</h2>
+  {% for g in groups %}<label class="check"><input type="checkbox" name="modifier_groups" value="{{ g.id }}" {% if g.id in chosen %}checked{% endif %}> {{ g.name }}</label>{% endfor %}{% endif %}
+
+  <h2 style="margin-top:8px">الحالة</h2>
+  <label class="check"><input type="checkbox" name="is_active" {% if not item or item.is_active %}checked{% endif %}> ظاهر بالمنيو</label>
+  <label class="check"><input type="checkbox" name="is_available" {% if not item or item.is_available %}checked{% endif %}> متوفر الآن</label>
+  <div class="bar" style="margin-top:12px"><button class="btn">حفظ</button><a class="btn ghost" href="{% url 'dash:menu' r.id %}">إلغاء</a></div>
+</form>
+{% if item %}
+<form method="post" action="{% url 'dash:item_delete' r.id item.id %}" onsubmit="return confirm('حذف «{{ item.name }}» نهائياً؟ الطلبات القديمة بتضل محفوظة.')">{% csrf_token %}
+  <button class="btn danger">حذف الصنف</button> <span class="hint">أو شيل «ظاهر» إذا بدك تخبيه بس.</span></form>
+{% endif %}
+{% endblock %}

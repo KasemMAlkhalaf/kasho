@@ -1,0 +1,44 @@
+{% load static %}<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ r.name }}{% endblock %} · كاشو</title>
+  <link rel="icon" href="{% static 'dashboard/icon.png' %}">
+  <link rel="stylesheet" href="{% static 'dashboard/kasho.css' %}">
+</head>
+<body>
+{% block body %}
+<div class="layout">
+  <aside class="side">
+    <div class="brand">
+      <img src="{% static 'dashboard/icon.png' %}" alt="">
+      <div><b>{{ r.name }}</b><small>{{ me.get_role_display }} · {{ me.display_name }}</small></div>
+    </div>
+    <nav>
+      <a href="{% url 'dash:overview' r.id %}" class="{% if section == 'overview' %}on{% endif %}">📊 المبيعات</a>
+      <a href="{% url 'dash:orders' r.id %}" class="{% if section == 'orders' %}on{% endif %}">🧾 الطلبات</a>
+      <a href="{% url 'dash:shifts' r.id %}" class="{% if section == 'shifts' %}on{% endif %}">💵 الورديات</a>
+      <a href="{% url 'dash:menu' r.id %}" class="{% if section == 'menu' %}on{% endif %}">🍽️ المنيو</a>
+      <a href="{% url 'dash:staff' r.id %}" class="{% if section == 'staff' %}on{% endif %}">👥 الموظفين</a>
+      <a href="{% url 'dash:online' r.id %}" class="{% if section == 'online' %}on{% endif %}">📲 طلبات الزبائن</a>
+      <a href="{% url 'dash:stock' r.id %}" class="{% if section == 'stock' %}on{% endif %}">📦 المستودع</a>
+      <a href="{% if me.role == 'owner' %}{% url 'dash:payroll' r.id %}{% else %}{% url 'dash:attendance' r.id %}{% endif %}" class="{% if section == 'payroll' %}on{% endif %}">⏰ الدوام والرواتب</a>
+      <a href="{% url 'dash:devices' r.id %}" class="{% if section == 'devices' %}on{% endif %}">📱 الأجهزة</a>
+      <a href="{% url 'dash:settings' r.id %}" class="{% if section == 'settings' %}on{% endif %}">⚙️ الإعدادات</a>
+    </nav>
+    <div class="foot">
+      {% for o in others %}<a href="{% url 'dash:overview' o.restaurant_id %}" style="display:block">↔ {{ o.restaurant.name }}</a>{% endfor %}
+      <form method="post" action="{% url 'dash:logout' %}">{% csrf_token %}<button>تسجيل خروج</button></form>
+    </div>
+  </aside>
+  <main>
+    {% if sub %}{% with w=sub.warning %}{% if w %}<div class="banner {% if sub.is_blocked %}bad{% endif %}">{% if sub.is_blocked %}⛔{% else %}⏳{% endif %} {{ w }}{% if sub.is_blocked %} الكاشير والأجهزة موقفين، بس فيك تشوف بياناتك من هون.{% endif %}</div>{% endif %}{% endwith %}{% endif %}
+    {% for m in messages %}<div class="msg {{ m.tags }}">{{ m }}</div>{% endfor %}
+    {% block main %}{% endblock %}
+  </main>
+</div>
+{% endblock %}
+<script src="{% static 'dashboard/charts.js' %}" defer></script>
+</body>
+</html>

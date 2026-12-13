@@ -1,0 +1,11 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}مطاعمي{% endblock %}
+{% block body %}
+<div class="login"><div class="box">
+  <h1>اختر المطعم</h1>
+  {% for m in memberships %}<p><a class="btn ghost" style="width:100%" href="{% url 'dash:overview' m.restaurant_id %}">{{ m.restaurant.name }} <span class="muted">· {{ m.get_role_display }}</span></a></p>
+  {% empty %}<p class="sub">حسابك مو مالك أو مدير لأي مطعم.</p>{% endfor %}
+  {% if user.is_staff %}<p><a class="btn" style="width:100%" href="{% url 'plat:home' %}">صفحة كاشو (كل المطاعم والاشتراكات)</a></p>{% endif %}
+  <form method="post" action="{% url 'dash:logout' %}">{% csrf_token %}<button class="btn dark">خروج</button></form>
+</div></div>
+{% endblock %}

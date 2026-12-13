@@ -1,0 +1,58 @@
+{% extends 'dashboard/base.html' %}{% load kasho %}
+{% block title %}الرواتب{% endblock %}
+{% block main %}
+{% include 'dashboard/_payroll_tabs.html' %}
+<div class="grid g4" style="margin-bottom:16px">
+  <div class="tile"><div class="label">مجموع الرواتب · {{ month|date:'m/Y' }}</div><div class="value">{{ totals.net|money }} <small>ل.س</small></div>
+    <div class="delta">{{ rows|length }} موظف</div></div>
+  <div class="tile"><div class="label">انصرف</div><div class="value">{{ paid|money }} <small>ل.س</small></div>
+    <div class="delta">باقي {{ totals.net|sub:paid|money }} ل.س</div></div>
+  <div class="tile"><div class="label">السلف</div><div class="value">{{ totals.advances|money }} <small>ل.س</small></div>
+    <div class="delta">بتنخصم من الراتب</div></div>
+  <div class="tile"><div class="label">مكافآت / خصومات</div><div class="value">{{ totals.bonuses|money }} <small>/ {{ totals.deductions|money }}</small></div>
+    <div class="delta">هالشهر</div></div>
+</div>
+<div class="card"><table>
+  <tr><th>الموظف</th><th>طريقة الأجر</th><th class="num">أيام</th><th class="num">ساعات</th><th class="num">الأساسي</th><th class="num">+ مكافأة</th><th class="num">− خصم</th><th class="num">− سلفة</th><th class="num">الصافي</th><th></th></tr>
+  {% for x in rows %}<tr>
+    <td><b>{{ x.m.display_name }}</b><br><span class="muted">{{ x.m.get_role_display }}</span>
+      {% if x.open %}<br><span class="pill warn">{{ x.open }} دوام بلا انصراف</span>{% endif %}</td>
+    <td>{% if x.pay_type == 'none' %}<a class="muted" href="{% url 'dash:staff_edit' r.id x.m.id %}">ما في أجر — حدّدو</a>{% else %}{{ x.pay_label }}<br><span class="muted">{{ x.rate|money }} ل.س</span>{% endif %}</td>
+    <td class="num"><a href="{% url 'dash:attendance' r.id %}?month={{ month|date:'Y-m' }}&m={{ x.m.id }}">{{ x.days }}</a></td>
+    <td class="num">{{ x.hours|qty }}</td>
+    <td class="num">{{ x.base|money }}</td>
+    <td class="num">{% if x.bonuses %}<span style="color:var(--ok)">{{ x.bonuses|money }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+    <td class="num">{% if x.deductions %}<span style="color:var(--accent)">{{ x.deductions|money }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+    <td class="num">{% if x.advances %}<span style="color:var(--accent)">{{ x.advances|money }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+    <td class="num"><b>{{ x.net|money }}</b></td>
+    <td><form method="post" action="{% url 'dash:payroll_action' r.id %}" style="margin:0">{% csrf_token %}
+      <input type="hidden" name="month" value="{{ month|date:'Y-m' }}"><input type="hidden" name="membership" value="{{ x.m.id }}">
+      {% if x.payout %}<span class="pill ok">انصرف {{ x.payout.paid_at|date:'d/m' }}</span>
+        <button class="btn sm ghost" name="do" value="unpay" onclick="return confirm('إلغاء دفع الراتب؟')">إلغاء</button>
+      {% elif x.net > 0 %}<button class="btn sm" name="do" value="pay" onclick="return confirm('صرف {{ x.net|money }} ل.س لـ {{ x.m.display_name|escapejs }}؟')">صرف</button>{% endif %}
+    </form></td>
+  </tr>{% empty %}<tr><td class="empty" colspan="10">ما في موظفين</td></tr>{% endfor %}
+</table>
+<p class="hint">الشهري: الراتب كامل. اليومي: عدد أيام الدوام × الأجر. بالساعة: الساعات × الأجر (الدوام يلي ما إلو انصراف ما بينحسب لحتى يتصلّح). بعد «صرف» الأرقام بتنقفل لهالشهر.</p></div>
+
+<div class="grid g2">
+<form class="card" method="post" action="{% url 'dash:payroll_action' r.id %}">{% csrf_token %}
+  <input type="hidden" name="do" value="adjust"><input type="hidden" name="month" value="{{ month|date:'Y-m' }}">
+  <h2>سلفة / مكافأة / خصم</h2>
+  <div class="bar"><select name="membership" style="flex:1">{% for p in people %}<option value="{{ p.id }}">{{ p.display_name }}</option>{% endfor %}</select>
+    <select name="kind">{% for v, l in kinds %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+  <div class="bar"><input name="amount" placeholder="المبلغ" dir="ltr" style="width:130px" required>
+    <input type="date" name="date" value="{{ today|date:'Y-m-d' }}"><input name="note" placeholder="ملاحظة" style="flex:1"></div>
+  <button class="btn">تسجيل</button>
+</form>
+<div class="card"><h2>هالشهر</h2><table>
+  {% for a in adjustments %}<tr><td>{{ a.date|date:'d/m' }}</td><td><b>{{ a.membership.display_name }}</b></td>
+    <td>{% if a.kind == 'bonus' %}<span class="pill ok">{{ a.get_kind_display }}</span>{% elif a.kind == 'advance' %}<span class="pill warn">{{ a.get_kind_display }}</span>{% else %}<span class="pill bad">{{ a.get_kind_display }}</span>{% endif %}</td>
+    <td class="num">{{ a.amount|money }}</td><td class="muted">{{ a.note }}</td>
+    <td><form method="post" action="{% url 'dash:payroll_action' r.id %}" style="margin:0">{% csrf_token %}
+      <input type="hidden" name="month" value="{{ month|date:'Y-m' }}"><input type="hidden" name="adjustment" value="{{ a.id }}">
+      <button class="btn sm ghost" name="do" value="delete_adjust" onclick="return confirm('حذف؟')">✕</button></form></td></tr>
+  {% empty %}<tr><td class="empty">ما في شي</td></tr>{% endfor %}
+</table></div>
+</div>
+{% endblock %}

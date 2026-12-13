@@ -1,0 +1,16 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}الموظفين{% endblock %}
+{% block main %}
+<div class="bar"><h1 class="grow">الموظفين</h1><a class="btn" href="{% url 'dash:staff_new' r.id %}">+ موظف جديد</a></div>
+<p class="sub">المالك والمدير بيدخلوا برقم الهاتف. الكاشير والنادل والمطبخ بيدخلوا على الجهاز برمز سري. الموظف ما بينحذف، بينوقف بس، لحتى تضل مبيعاته محسوبة باسمو.</p>
+<div class="card"><table>
+  <tr><th>الاسم</th><th>الدور</th><th>الدخول</th><th>الفروع</th><th>الحالة</th><th></th></tr>
+  {% for m in staff %}<tr class="{% if not m.is_active %}soldout{% endif %}">
+    <td><b>{{ m.display_name }}</b></td><td>{{ m.get_role_display }}</td>
+    <td>{% if m.user %}<span dir="ltr">{{ m.user.phone }}</span>{% endif %}{% if m.pin_hash %}{% if m.user %} · {% endif %}رمز سري ✓{% endif %}</td>
+    <td>{% for b in m.branches.all %}{{ b.name }}{% if not forloop.last %}، {% endif %}{% empty %}<span class="muted">كل الفروع</span>{% endfor %}</td>
+    <td>{% if m.is_active %}<span class="pill ok">فعّال</span>{% else %}<span class="pill">موقوف</span>{% endif %}</td>
+    <td><a class="btn sm ghost" href="{% url 'dash:staff_edit' r.id m.id %}">تعديل</a></td>
+  </tr>{% endfor %}
+</table></div>
+{% endblock %}

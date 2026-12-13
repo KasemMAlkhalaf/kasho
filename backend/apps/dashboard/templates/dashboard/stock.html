@@ -1,0 +1,50 @@
+{% extends 'dashboard/base.html' %}{% load kasho %}
+{% block title %}المستودع{% endblock %}
+{% block main %}
+<div class="bar"><div class="grow"><h1>المستودع</h1></div>{% include 'dashboard/_branch_pick.html' %}</div>
+{% include 'dashboard/_stock_tabs.html' %}
+
+<div class="grid g4" style="margin-bottom:16px">
+  <div class="tile"><div class="label">قيمة المخزون{% if branches|length > 1 %} · {{ branch.name }}{% endif %}</div>
+    <div class="value">{{ value|money }} <small>ل.س</small></div>
+    <div class="delta">{{ rows|length }} مادة · {% if low %}<b style="color:var(--accent)">{{ low }} ناقصة</b>{% else %}ما في نواقص{% endif %}</div></div>
+  <div class="tile"><div class="label">كلفة المواد · آخر 30 يوم</div>
+    <div class="value">{{ report.cost|money }} <small>ل.س</small></div>
+    <div class="delta">{% if not report.cost and report.sales %}بتنحسب للمبيعات من بعد ما تكتب الوصفات{% elif report.cost_pct is not None %}{{ report.cost_pct }}% من المبيعات ({{ report.sales|money }}){% else %}ما في مبيعات{% endif %}</div></div>
+  <div class="tile"><div class="label">الربح بعد كلفة المواد</div>
+    <div class="value">{{ report.gross|money }} <small>ل.س</small></div>
+    <div class="delta">قبل الرواتب والمصاريف التانية</div></div>
+  <div class="tile"><div class="label">الخسارة · آخر 30 يوم</div>
+    <div class="value">{{ report.loss|money }} <small>ل.س</small></div>
+    <div class="delta">هدر {{ report.waste|money }} · نقص بالجرد {{ report.missing|money }} · طلبات ملغاة {{ report.cancelled|money }}</div></div>
+</div>
+
+{% if not rows %}<div class="card empty">ما في مواد لسا. <a href="{% url 'dash:materials' r.id %}">ضيف المواد</a>، بعدين اكتب <a href="{% url 'dash:recipes' r.id %}">الوصفات</a> وسجّل <a href="{% url 'dash:purchase_new' r.id %}">أول فاتورة شراء</a> أو <a href="{% url 'dash:counts' r.id %}">جرد</a> للرصيد الحالي.</div>{% else %}
+<div class="card"><table>
+  <tr><th>المادة</th><th class="num">الكمية</th><th class="num">الحد الأدنى</th><th class="num">الكلفة للوحدة</th><th class="num">القيمة</th><th>الحالة</th></tr>
+  {% for x in rows %}<tr>
+    <td><a href="{% url 'dash:moves' r.id %}?ingredient={{ x.i.id }}&branch={{ branch.id }}"><b>{{ x.i.name }}</b></a></td>
+    <td class="num"><b>{{ x.qty|qty }}</b> {{ x.i.get_unit_display }}</td>
+    <td class="num muted">{% if x.i.min_stock %}{{ x.i.min_stock|qty }}{% else %}—{% endif %}</td>
+    <td class="num muted">{{ x.i.cost|money }}</td>
+    <td class="num">{{ x.value|money }}</td>
+    <td>{% if x.state == 'out' %}<span class="pill bad">خلصت</span>{% elif x.state == 'low' %}<span class="pill warn">ناقصة</span>{% else %}<span class="pill ok">متوفرة</span>{% endif %}</td>
+  </tr>{% endfor %}
+</table></div>
+
+<div class="grid g2">
+  <form class="card" method="post" action="{% url 'dash:stock_action' r.id %}">{% csrf_token %}<input type="hidden" name="do" value="waste"><input type="hidden" name="branch" value="{{ branch.id }}">
+    <h2>🗑️ تسجيل هدر</h2><p class="sub" style="margin-top:-8px">شي خرب أو انكب أو انتهت صلاحيتو.</p>
+    <div class="bar"><select name="ingredient" style="flex:1">{% for i in ingredients %}<option value="{{ i.id }}">{{ i.name }} ({{ i.get_unit_display }})</option>{% endfor %}</select>
+      <input name="qty" placeholder="الكمية" dir="ltr" style="width:110px" required></div>
+    <div class="bar"><input name="note" placeholder="السبب" style="flex:1"><button class="btn">تسجيل</button></div>
+  </form>
+  {% if branches|length > 1 %}
+  <form class="card" method="post" action="{% url 'dash:stock_action' r.id %}">{% csrf_token %}<input type="hidden" name="do" value="transfer"><input type="hidden" name="branch" value="{{ branch.id }}">
+    <h2>🚚 نقل لفرع تاني</h2><p class="sub" style="margin-top:-8px">من {{ branch.name }}.</p>
+    <div class="bar"><select name="ingredient" style="flex:1">{% for i in ingredients %}<option value="{{ i.id }}">{{ i.name }} ({{ i.get_unit_display }})</option>{% endfor %}</select>
+      <input name="qty" placeholder="الكمية" dir="ltr" style="width:110px" required></div>
+    <div class="bar"><select name="target" style="flex:1">{% for b in branches %}{% if b.is_active and b.id != branch.id %}<option value="{{ b.id }}">إلى {{ b.name }}</option>{% endif %}{% endfor %}</select><button class="btn">نقل</button></div>
+  </form>{% endif %}
+</div>{% endif %}
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends 'platform/base.html' %}{% load kasho %}
+{% block title %}الخطط{% endblock %}
+{% block main %}
+<h1>الخطط</h1>
+<p class="sub">السعر الشهري بالدولار. 0 بعدد الفروع أو الأجهزة يعني بلا حد. الحدود ما بتنطبق بالفترة التجريبية. تغيير السعر ما بيغيّر الدفعات القديمة.</p>
+{% for p in plans %}<form id="plan-{{ p.id }}" method="post">{% csrf_token %}<input type="hidden" name="id" value="{{ p.id }}"></form>{% endfor %}
+<form id="plan-new" method="post">{% csrf_token %}</form>
+<div class="card"><table>
+  <tr><th>الاسم</th><th>السعر ($/شهر)</th><th>فروع</th><th>أجهزة</th><th>متاحة</th><th class="num">مطاعم</th><th></th></tr>
+  {% for p in plans %}<tr>
+    <td><input form="plan-{{ p.id }}" name="name" value="{{ p.name }}" required style="width:140px"></td>
+    <td><input form="plan-{{ p.id }}" name="price_usd" value="{{ p.price_usd|usdfmt }}" dir="ltr" style="width:90px"></td>
+    <td><input form="plan-{{ p.id }}" name="max_branches" type="number" min="0" value="{{ p.max_branches }}" style="width:70px"></td>
+    <td><input form="plan-{{ p.id }}" name="max_devices" type="number" min="0" value="{{ p.max_devices }}" style="width:70px"></td>
+    <td><input form="plan-{{ p.id }}" type="checkbox" name="is_active" {% if p.is_active %}checked{% endif %}></td>
+    <td class="num">{{ p.n }}</td>
+    <td><button form="plan-{{ p.id }}" class="btn sm ghost">حفظ</button></td></tr>{% endfor %}
+  <tr>
+    <td><input form="plan-new" name="name" placeholder="خطة جديدة" required style="width:140px"></td>
+    <td><input form="plan-new" name="price_usd" placeholder="0" dir="ltr" style="width:90px"></td>
+    <td><input form="plan-new" name="max_branches" type="number" min="0" value="1" style="width:70px"></td>
+    <td><input form="plan-new" name="max_devices" type="number" min="0" value="2" style="width:70px"></td>
+    <td></td><td></td><td><button form="plan-new" class="btn sm">إضافة</button></td></tr>
+</table></div>
+{% endblock %}

@@ -1,0 +1,12 @@
+asgiref==3.13.0
+dj-database-url==3.1.2
+django-cors-headers==4.9.0
+Django==5.2.20
+djangorestframework==3.18.3
+Pillow==13.0.0
+psycopg-binary==3.3.10
+psycopg==3.3.10
+qrcode==8.2
+sqlparse==0.6.1
+tzdata==2026.6
+whitenoise==6.12.0

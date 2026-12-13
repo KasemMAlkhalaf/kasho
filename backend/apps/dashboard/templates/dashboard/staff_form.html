@@ -1,0 +1,30 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}موظف{% endblock %}
+{% block main %}
+<h1>{% if m %}تعديل «{{ m.display_name }}»{% else %}موظف جديد{% endif %}</h1>
+<p class="sub"><a href="{% url 'dash:staff' r.id %}">← رجوع للموظفين</a></p>
+<form class="card" method="post" style="max-width:620px">{% csrf_token %}
+  <div class="grid g2">
+    <div class="field"><label>الاسم</label><input name="display_name" required value="{% if post %}{{ post.display_name }}{% else %}{{ m.display_name }}{% endif %}"></div>
+    <div class="field"><label>الدور</label><select name="role">
+      {% for v, l in roles %}{% if me.role == 'owner' or v != 'owner' and v != 'manager' %}<option value="{{ v }}" {% if post and post.role == v or not post and m.role == v %}selected{% elif not post and not m and v == 'cashier' %}selected{% endif %}>{{ l }}</option>{% endif %}{% endfor %}</select></div>
+  </div>
+  <div class="field" style="max-width:260px"><label>الرمز السري {% if m and m.pin_hash %}<span class="hint">(اتركه فاضي ليضل نفسه)</span>{% else %}<span class="hint">4 إلى 6 أرقام، للدخول من الجهاز</span>{% endif %}</label>
+    <input name="pin" inputmode="numeric" dir="ltr" maxlength="6" autocomplete="off"></div>
+  {% if not m %}
+  <div class="grid g2">
+    <div class="field"><label>رقم الهاتف <span class="hint">للمالك والمدير</span></label><input name="phone" dir="ltr" placeholder="09XXXXXXXX" value="{{ post.phone }}"></div>
+    <div class="field"><label>كلمة مرور <span class="hint">إذا الرقم جديد</span></label><input name="password" type="password" autocomplete="new-password"></div>
+  </div>{% endif %}
+  {% if branches|length > 1 %}<div class="field"><label>الفروع <span class="hint">بدون اختيار = كل الفروع</span></label>
+    {% for b in branches %}<label class="check"><input type="checkbox" name="branches" value="{{ b.id }}" {% if b.id in chosen %}checked{% endif %}> {{ b.name }}</label>{% endfor %}</div>{% endif %}
+  {% if me.role == 'owner' %}<div class="grid g2">
+    <div class="field"><label>طريقة الأجر</label><select name="pay_type">
+      {% for v, l in pay_types %}<option value="{{ v }}" {% if pay and pay.pay_type == v or not pay and v == 'none' %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="field"><label>الأجر (ل.س) <span class="hint">بالشهر أو باليوم أو بالساعة</span></label>
+      <input name="pay_rate" inputmode="numeric" dir="ltr" value="{{ pay.rate|floatformat:0|default:'' }}"></div>
+  </div>{% endif %}
+  <label class="check"><input type="checkbox" name="is_active" {% if not m or m.is_active %}checked{% endif %}> فعّال <span class="hint">(إيقافو بيطلّعو من كل الأجهزة فوراً)</span></label>
+  <button class="btn">حفظ</button>
+</form>
+{% endblock %}

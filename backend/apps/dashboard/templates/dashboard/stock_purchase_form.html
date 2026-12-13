@@ -1,0 +1,45 @@
+{% extends 'dashboard/base.html' %}{% load kasho %}
+{% block title %}فاتورة شراء{% endblock %}
+{% block main %}
+<h1>فاتورة شراء</h1>
+<p class="sub"><a href="{% url 'dash:purchases' r.id %}">← رجوع للمشتريات</a> · المواد بتدخل على الفرع فوراً، وكلفتها بتتحدّث.</p>
+{% if not ingredients %}<div class="card empty">ما في مواد. <a href="{% url 'dash:materials' r.id %}">ضيف المواد أول</a>.</div>{% else %}
+<form class="card" method="post" style="max-width:860px">{% csrf_token %}
+  <div class="grid g4" style="gap:10px">
+    <div class="field"><label>المورّد</label><select name="supplier"><option value="">—</option>{% for s in suppliers %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></div>
+    <div class="field"><label>الفرع</label><select name="branch">{% for b in branches %}{% if b.is_active %}<option value="{{ b.id }}">{{ b.name }}</option>{% endif %}{% endfor %}</select></div>
+    <div class="field"><label>التاريخ</label><input type="date" name="date" value="{{ today|date:'Y-m-d' }}"></div>
+    <div class="field"><label>رقم الفاتورة</label><input name="invoice_no"></div>
+  </div>
+  <table id="lines">
+    <tr><th>المادة</th><th>الكمية</th><th>سعر الوحدة (ل.س)</th><th class="num">المجموع</th></tr>
+    {% for _ in rows %}<tr>
+      <td><select name="ingredient"><option value="">—</option>{% for i in ingredients %}<option value="{{ i.id }}">{{ i.name }} ({{ i.get_unit_display }})</option>{% endfor %}</select></td>
+      <td><input name="qty" dir="ltr" style="width:100px" inputmode="decimal"></td>
+      <td><input name="price" dir="ltr" style="width:130px" inputmode="decimal"></td>
+      <td class="num line-total muted">—</td>
+    </tr>{% endfor %}
+  </table>
+  <div class="bar" style="margin-top:12px">
+    <b style="font-size:20px">المجموع: <span id="grand">0</span> ل.س</b><span class="grow"></span>
+    <label style="margin:0">المدفوع للمورّد</label><input name="paid" id="paid" dir="ltr" style="width:140px" placeholder="0">
+    <button type="button" class="btn sm ghost" onclick="document.getElementById('paid').value=document.getElementById('grand').dataset.v||0">كلها</button>
+  </div>
+  <div class="field"><label>ملاحظة</label><input name="note"></div>
+  <button class="btn">حفظ الفاتورة</button>
+</form>
+<script>
+  const num = v => parseFloat(String(v).replace(/,/g, '')) || 0;
+  function recalc() {
+    let g = 0;
+    document.querySelectorAll('#lines tr').forEach(tr => {
+      const q = tr.querySelector('[name=qty]'), p = tr.querySelector('[name=price]');
+      if (!q) return;
+      const t = num(q.value) * num(p.value); g += t;
+      tr.querySelector('.line-total').textContent = t ? Math.round(t).toLocaleString('en') : '—';
+    });
+    const el = document.getElementById('grand'); el.dataset.v = Math.round(g); el.textContent = Math.round(g).toLocaleString('en');
+  }
+  document.getElementById('lines').addEventListener('input', recalc);
+</script>{% endif %}
+{% endblock %}

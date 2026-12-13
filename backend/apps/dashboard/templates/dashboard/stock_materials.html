@@ -1,0 +1,25 @@
+{% extends 'dashboard/base.html' %}{% load kasho %}
+{% block title %}المواد{% endblock %}
+{% block main %}
+<h1>المستودع</h1>
+{% include 'dashboard/_stock_tabs.html' %}
+<p class="sub">المواد الخام يلي بتشتريها وبتدخل بالوصفات. الكلفة بتتحدّث لحالها مع كل فاتورة شراء (متوسط السعر)، فيك تكتبها بإيدك للبداية.</p>
+{% for i in materials %}<form id="mat-{{ i.id }}" method="post">{% csrf_token %}<input type="hidden" name="id" value="{{ i.id }}"></form>{% endfor %}
+<form id="mat-new" method="post">{% csrf_token %}</form>
+<div class="card"><table>
+  <tr><th>المادة</th><th>الوحدة</th><th>الكلفة للوحدة (ل.س)</th><th>الحد الأدنى</th><th>مستعملة</th><th></th></tr>
+  {% for i in materials %}<tr class="{% if not i.is_active %}soldout{% endif %}">
+    <td><input form="mat-{{ i.id }}" name="name" value="{{ i.name }}" required style="width:180px"></td>
+    <td><select form="mat-{{ i.id }}" name="unit">{% for v, l in units %}<option value="{{ v }}" {% if v == i.unit %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></td>
+    <td><input form="mat-{{ i.id }}" name="cost" value="{{ i.cost|qty }}" dir="ltr" style="width:120px"></td>
+    <td><input form="mat-{{ i.id }}" name="min_stock" value="{{ i.min_stock|qty }}" dir="ltr" style="width:90px"></td>
+    <td><input form="mat-{{ i.id }}" type="checkbox" name="is_active" {% if i.is_active %}checked{% endif %}></td>
+    <td><button form="mat-{{ i.id }}" class="btn sm ghost">حفظ</button></td></tr>{% endfor %}
+  <tr>
+    <td><input form="mat-new" name="name" placeholder="مادة جديدة، مثلاً: صدر دجاج" required style="width:180px"></td>
+    <td><select form="mat-new" name="unit">{% for v, l in units %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></td>
+    <td><input form="mat-new" name="cost" placeholder="0" dir="ltr" style="width:120px"></td>
+    <td><input form="mat-new" name="min_stock" placeholder="0" dir="ltr" style="width:90px"></td>
+    <td></td><td><button form="mat-new" class="btn sm">إضافة</button></td></tr>
+</table></div>
+{% endblock %}

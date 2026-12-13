@@ -1,0 +1,17 @@
+{% extends 'dashboard/base.html' %}{% load kasho %}
+{% block title %}وصفات الإضافات{% endblock %}
+{% block main %}
+<h1>وصفات الإضافات</h1>
+<p class="sub"><a href="{% url 'dash:recipes' r.id %}">← رجوع للوصفات</a> · إذا الإضافة بتاخد مادة (مثلاً «بطاطا زيادة» = 0.15 كغ بطاطا)، بتنخصم مع كل طلب فيه هالإضافة.</p>
+<form class="card" method="post" style="max-width:820px">{% csrf_token %}
+  <table>
+    <tr><th>الإضافة</th><th>المادة</th><th>الكمية</th></tr>
+    {% for x in rows %}<tr>
+      <td><b>{{ x.m.name }}</b> <span class="muted">· {{ x.m.group.name }}</span></td>
+      <td><select name="ing_{{ x.m.id }}"><option value="">— ولا شي —</option>{% for i in ingredients %}<option value="{{ i.id }}" {% if x.line and x.line.ingredient_id == i.id %}selected{% endif %}>{{ i.name }} ({{ i.get_unit_display }})</option>{% endfor %}</select></td>
+      <td><input name="qty_{{ x.m.id }}" value="{% if x.line %}{{ x.line.qty|qty }}{% endif %}" dir="ltr" style="width:110px"></td>
+    </tr>{% empty %}<tr><td class="empty">ما في إضافات بالمنيو</td></tr>{% endfor %}
+  </table>
+  <button class="btn" style="margin-top:12px">حفظ</button>
+</form>
+{% endblock %}

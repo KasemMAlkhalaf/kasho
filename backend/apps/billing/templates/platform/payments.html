@@ -1,0 +1,19 @@
+{% extends 'platform/base.html' %}{% load kasho %}
+{% block title %}الدفعات{% endblock %}
+{% block main %}
+<h1>الدفعات</h1>
+<form class="bar" method="get">
+  <input type="month" name="month" value="{{ month }}"><button class="btn dark">عرض</button>
+  <span class="grow"></span>
+  <span class="pill ok" style="font-size:15px">المجموع: ${{ totals.USD|default:0|usdfmt }}{% if totals.SYP %} + {{ totals.SYP|money }} ل.س{% endif %}</span>
+</form>
+<div class="card"><table>
+  <tr><th>التاريخ</th><th>المطعم</th><th class="num">المبلغ</th><th>المدة</th><th>الطريقة</th><th>ملاحظة</th><th>سجّلها</th></tr>
+  {% for p in payments %}<tr class="{% if p.voided %}void{% endif %}">
+    <td>{{ p.paid_on|date:"Y/m/d" }}</td>
+    <td><a class="row-link" href="{% url 'plat:restaurant' p.restaurant_id %}">{{ p.restaurant.name }}</a></td>
+    <td class="num"><b>{% if p.currency == 'USD' %}${{ p.amount|usdfmt }}{% else %}{{ p.amount|money }} ل.س{% endif %}</b></td>
+    <td>{{ p.months }} شهر</td><td>{{ p.get_method_display }}</td><td class="muted">{{ p.note }}</td><td class="muted">{{ p.recorded_by.name|default:"—" }}</td>
+  </tr>{% empty %}<tr><td class="empty" colspan="7">ما في دفعات بهالشهر</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

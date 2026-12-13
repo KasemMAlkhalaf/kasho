@@ -1,0 +1,27 @@
+{% extends 'dashboard/base.html' %}{% load static %}
+{% block title %}كاشو{% endblock %}
+{% block body %}
+<div class="layout">
+  <aside class="side">
+    <div class="brand">
+      <img src="{% static 'dashboard/icon.png' %}" alt="">
+      <div><b>كاشو</b><small>{{ user.name }}</small></div>
+    </div>
+    <div class="team">إدارة المنصّة</div>
+    <nav>
+      <a href="{% url 'plat:home' %}" class="{% if section == 'home' %}on{% endif %}">📈 نظرة عامة</a>
+      <a href="{% url 'plat:restaurants' %}" class="{% if section == 'restaurants' %}on{% endif %}">🏪 المطاعم</a>
+      <a href="{% url 'plat:new' %}" class="{% if section == 'new' %}on{% endif %}">➕ مطعم جديد</a>
+      <a href="{% url 'plat:payments' %}" class="{% if section == 'payments' %}on{% endif %}">💰 الدفعات</a>
+      <a href="{% url 'plat:plans' %}" class="{% if section == 'plans' %}on{% endif %}">📦 الخطط</a>
+    </nav>
+    <div class="foot">
+      <form method="post" action="{% url 'dash:logout' %}">{% csrf_token %}<button>تسجيل خروج</button></form>
+    </div>
+  </aside>
+  <main>
+    {% for m in messages %}<div class="msg {{ m.tags }}">{{ m }}</div>{% endfor %}
+    {% block main %}{% endblock %}
+  </main>
+</div>
+{% endblock %}

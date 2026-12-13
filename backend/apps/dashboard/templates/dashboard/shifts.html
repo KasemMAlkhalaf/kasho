@@ -1,0 +1,27 @@
+{% extends 'dashboard/base.html' %}{% load kasho %}
+{% block title %}الورديات{% endblock %}
+{% block main %}
+<h1>الورديات</h1>
+<p class="sub">الفرق = النقد المعدود − المفروض يكون بالدرج (فراطة البداية + النقد المقبوض − الباقي يلي رجع للزبائن).</p>
+<div class="card">
+<table>
+  <tr><th>الفرع</th><th>فتحها</th><th>سكّرها</th><th class="num">المبيعات</th><th class="num">المفروض بالدرج</th><th class="num">المعدود</th><th class="num">الفرق</th></tr>
+  {% for row in rows %}{% with s=row.s t=row.t %}
+  <tr>
+    <td>{{ s.branch.name }}</td>
+    <td>{{ s.opened_by.display_name }}<div class="muted">{{ s.opened_at|date:"Y/m/d H:i" }}</div></td>
+    <td>{% if s.closed_at %}{{ s.closed_by.display_name }}<div class="muted">{{ s.closed_at|date:"Y/m/d H:i" }}</div>{% else %}<span class="pill ok">مفتوحة</span>{% endif %}</td>
+    <td class="num">{{ t.sales_syp|money }}<div class="muted">{{ t.orders }} طلب</div></td>
+    <td class="num">{{ t.expected_syp|money }} ل.س{% if t.expected_usd %}<div>${{ t.expected_usd|usdfmt }}</div>{% endif %}</td>
+    <td class="num">{% if s.closed_at %}{{ s.counted_syp|money }} ل.س{% if s.counted_usd %}<div>${{ s.counted_usd|usdfmt }}</div>{% endif %}{% else %}—{% endif %}</td>
+    <td class="num">{% if row.diff is not None %}
+      {% if row.diff == 0 and not row.diff_usd %}<span class="pill ok">✓ مضبوط</span>
+      {% else %}<span class="pill {% if row.diff < 0 %}bad{% else %}warn{% endif %}">{% if row.diff < 0 %}▼ ناقص{% elif row.diff > 0 %}▲ زايد{% else %}ليرة مضبوطة{% endif %}{% if row.diff %} {{ row.diff|absmoney }}{% endif %}</span>
+        {% if row.diff_usd %}<div class="muted">دولار {{ row.diff_usd|usdfmt }}</div>{% endif %}{% endif %}
+      {% if row.late %}<div class="muted" style="font-size:12px">في دفعات وصلت بعد التسكير (من جهاز كان بدون نت)</div>{% endif %}
+    {% else %}—{% endif %}</td>
+  </tr>{% endwith %}
+  {% empty %}<tr><td colspan="7" class="empty">لسا ما في ورديات</td></tr>{% endfor %}
+</table>
+</div>
+{% endblock %}

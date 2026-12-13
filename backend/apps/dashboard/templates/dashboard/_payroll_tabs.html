@@ -1,0 +1,7 @@
+<div class="bar"><div class="grow"><h1>الدوام والرواتب</h1></div>
+  <form method="get" class="bar" style="margin:0">{% if who %}<input type="hidden" name="m" value="{{ who }}">{% endif %}
+    <input type="month" name="month" value="{{ month|date:'Y-m' }}" onchange="this.form.submit()"></form></div>
+<nav class="tabs">
+  {% if me.role == 'owner' %}<a href="{% url 'dash:payroll' r.id %}?month={{ month|date:'Y-m' }}" class="{% if tab == 'payroll' %}on{% endif %}">الرواتب</a>{% endif %}
+  <a href="{% url 'dash:attendance' r.id %}?month={{ month|date:'Y-m' }}" class="{% if tab == 'attendance' %}on{% endif %}">سجل الدوام</a>
+</nav>

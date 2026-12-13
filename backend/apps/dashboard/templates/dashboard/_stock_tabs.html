@@ -1,0 +1,8 @@
+<nav class="tabs">
+  <a href="{% url 'dash:stock' r.id %}" class="{% if tab == 'stock' %}on{% endif %}">المخزون</a>
+  <a href="{% url 'dash:purchases' r.id %}" class="{% if tab == 'purchases' %}on{% endif %}">المشتريات والموردين</a>
+  <a href="{% url 'dash:counts' r.id %}" class="{% if tab == 'counts' %}on{% endif %}">الجرد</a>
+  <a href="{% url 'dash:recipes' r.id %}" class="{% if tab == 'recipes' %}on{% endif %}">الوصفات والكلفة</a>
+  <a href="{% url 'dash:materials' r.id %}" class="{% if tab == 'materials' %}on{% endif %}">المواد</a>
+  <a href="{% url 'dash:moves' r.id %}" class="{% if tab == 'moves' %}on{% endif %}">سجل الحركات</a>
+</nav>

@@ -1,0 +1,32 @@
+{% extends 'dashboard/base.html' %}{% load kasho %}
+{% block title %}الطلبات{% endblock %}
+{% block main %}
+<h1>الطلبات</h1>
+<form class="bar" method="get">
+  <input type="date" name="date" value="{{ day }}">
+  <select name="status"><option value="">كل الحالات</option>
+    {% for v, l in statuses %}<option value="{{ v }}" {% if v == status %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  {% if branches|length > 1 %}<select name="branch"><option value="">كل الفروع</option>
+    {% for b in branches %}<option value="{{ b.id }}" {% if b.id == branch %}selected{% endif %}>{{ b.name }}</option>{% endfor %}</select>{% endif %}
+  <button class="btn dark">عرض</button>
+</form>
+<div class="card">
+<table>
+  <tr><th>#</th><th>الوقت</th><th>النوع</th><th>الأصناف</th><th>الموظف</th><th>الحالة</th><th class="num">المبلغ</th></tr>
+  {% for o in orders %}
+  <tr>
+    <td><b>{{ o.number }}</b>{% if o.device_ref %}<div class="muted" style="font-size:12px">{{ o.device_ref }}</div>{% endif %}</td>
+    <td class="num">{{ o.created_at|time:"H:i" }}</td>
+    <td>{{ o.get_type_display }}{% if o.table %} · طاولة {{ o.table }}{% endif %}{% if branches|length > 1 %}<div class="muted">{{ o.branch.name }}</div>{% endif %}</td>
+    <td>{% for l in o.lines.all %}{{ l.qty }}× {{ l.name }}{% if l.size_name %} ({{ l.size_name }}){% endif %}{% if not forloop.last %}، {% endif %}{% endfor %}
+      {% if o.status == 'cancelled' and o.cancel_reason %}<div class="muted">سبب الإلغاء: {{ o.cancel_reason }}</div>{% endif %}
+      {% if o.synced_at %}<div class="muted" style="font-size:12px">انبعت بدون نت ووصل لاحقاً</div>{% endif %}</td>
+    <td>{{ o.taken_by }}{% if o.source != 'pos' and o.created_by_id %} <span class="pill trial">📲 {{ o.get_source_display }}</span>{% endif %}{% if o.customer_name %}<br><span class="muted">{{ o.customer_name }}</span>{% endif %}</td>
+    <td><span class="pill {% if o.status == 'paid' %}ok{% elif o.status == 'cancelled' %}bad{% else %}warn{% endif %}">{{ o.get_status_display }}</span></td>
+    <td class="num"><b>{{ o.total|money }}</b>{% if o.discount %}<div class="muted">خصم {{ o.discount|money }}</div>{% endif %}
+      <div class="muted" style="font-size:12px">{% for p in o.payments.all %}{% if p.currency == 'USD' %}${{ p.amount|usdfmt }}{% else %}{{ p.amount|money }}{% endif %} {{ p.get_method_display }}{% if not forloop.last %} + {% endif %}{% endfor %}</div></td>
+  </tr>
+  {% empty %}<tr><td colspan="7" class="empty">ما في طلبات بهاليوم</td></tr>{% endfor %}
+</table>
+</div>
+{% endblock %}

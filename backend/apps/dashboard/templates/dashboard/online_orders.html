@@ -1,0 +1,33 @@
+{% extends 'dashboard/base.html' %}{% load kasho %}
+{% block title %}طلبات الزبائن{% endblock %}
+{% block main %}
+<h1>طلبات الزبائن</h1>
+{% with tab='orders' %}{% include 'dashboard/_online_tabs.html' %}{% endwith %}
+{% for co in pending %}
+<div class="card" style="border:2px solid var(--warn)">
+  <div class="bar" style="margin:0"><div class="grow"><b style="font-size:18px">{{ co.get_kind_display }}{% if co.table %} · طاولة {{ co.table.name }}{% endif %}</b>
+    <span class="muted"> · {{ co.created_at|timesince }}</span>
+    <div class="muted">{{ co.name }}{% if co.phone %} · <span dir="ltr">{{ co.phone }}</span>{% endif %}{% if co.address %} · {{ co.address }}{% endif %}{% if co.note %} · «{{ co.note }}»{% endif %}</div></div>
+    <b style="font-size:20px">{{ co.total|money }} ل.س</b></div>
+  <ul style="margin:8px 0">{% for l in co.summary %}<li>{{ l.qty }} × {{ l.name }}{% if l.size %} ({{ l.size }}){% endif %}{% if l.modifiers %} + {{ l.modifiers|join:'، ' }}{% endif %}{% if l.note %} <i class="muted">{{ l.note }}</i>{% endif %}</li>{% endfor %}</ul>
+  <form method="post" class="bar" style="margin:0">{% csrf_token %}<input type="hidden" name="id" value="{{ co.id }}">
+    <button class="btn" name="do" value="accept">✓ قبول وإرسال للمطبخ</button>
+    <input name="reason" placeholder="سبب الرفض (بيشوفو الزبون)" style="flex:1"><button class="btn ghost" name="do" value="reject">رفض</button></form>
+</div>
+{% empty %}<div class="card empty">ما في طلبات بتستنى. الطلبات الجديدة بتطلع كمان عند الكاشير بالتطبيق.</div>{% endfor %}
+<div class="card"><h2>آخر الطلبات</h2><table>
+  <tr><th>الوقت</th><th>النوع</th><th>الزبون</th><th>الدفع</th><th class="num">المبلغ</th><th>الحالة</th></tr>
+  {% for co in recent %}<tr><td class="muted">{{ co.created_at|date:'d/m H:i' }}</td>
+    <td>{{ co.get_kind_display }}{% if co.table %} · {{ co.table.name }}{% endif %}</td>
+    <td>{{ co.name|default:'—' }}{% if co.phone %}<br><span class="muted" dir="ltr">{{ co.phone }}</span>{% endif %}</td>
+    <td>{{ co.get_pay_display }}</td><td class="num">{{ co.total|money }}</td>
+    <td>{% if co.status == 'accepted' %}<span class="pill ok">#{{ co.order.number }}{% if co.decided_by %} · {{ co.decided_by.display_name }}{% else %} · تلقائي{% endif %}</span>{% elif co.status == 'rejected' %}<span class="pill bad" title="{{ co.reject_reason }}">انرفض</span>{% else %}<span class="pill warn">{{ co.get_status_display }}</span>{% endif %}</td></tr>
+  {% empty %}<tr><td class="empty" colspan="6">لسا ما في</td></tr>{% endfor %}</table></div>
+{% if pays %}<div class="card"><h2>💳 دفعات ترياق بنك</h2><table>
+  <tr><th>الوقت</th><th>على شو</th><th class="num">المبلغ</th><th>الحالة</th><th>ملاحظة</th></tr>
+  {% for p in pays %}<tr><td class="muted">{{ p.created_at|date:'d/m H:i' }}</td>
+    <td>{% if p.customer_order %}طلب زبون{% elif p.table %}فاتورة طاولة {{ p.table.name }}{% else %}عند الكاشير{% endif %}</td>
+    <td class="num">{{ p.amount|money }}{% if p.refunded %}<br><span class="muted">رجع {{ p.refunded|money }}</span>{% endif %}</td>
+    <td>{% if p.status == 'succeeded' %}<span class="pill ok">مدفوع</span>{% elif p.status == 'pending' %}<span class="pill warn">بانتظار</span>{% else %}<span class="pill">{{ p.get_status_display }}</span>{% endif %}</td>
+    <td class="muted" dir="ltr" style="font-size:12px">{{ p.note|default:p.intent_id }}</td></tr>{% endfor %}</table></div>{% endif %}
+{% endblock %}

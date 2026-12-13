@@ -1,0 +1,91 @@
+{% extends 'dashboard/base.html' %}{% load kasho %}
+{% block title %}المبيعات{% endblock %}
+{% block main %}
+<h1>المبيعات</h1>
+<p class="sub">الأرقام حسب يوم العمل (الطلب بعد نص الليل بينحسب على الليلة قبلها). المبالغ بالليرة السورية.</p>
+
+<form class="bar" method="get">
+  <label class="muted" style="margin:0">من</label><input type="date" name="from" value="{{ start|date:'Y-m-d' }}">
+  <label class="muted" style="margin:0">لـ</label><input type="date" name="to" value="{{ end|date:'Y-m-d' }}">
+  {% if branches|length > 1 %}
+  <select name="branch"><option value="">كل الفروع</option>
+    {% for b in branches %}<option value="{{ b.id }}" {% if b.id == branch %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+  </select>{% endif %}
+  <button class="btn dark">عرض</button>
+  <span class="grow"></span>
+  {% if open_shifts %}{% for s in open_shifts %}<span class="pill ok">وردية مفتوحة · {{ s.branch.name }} · {{ s.opened_by.display_name }}</span>{% endfor %}{% endif %}
+</form>
+
+<div class="grid g4" style="margin-bottom:16px">
+  <div class="tile"><div class="label">مبيعات اليوم لهلق</div>
+    <div class="value">{{ today.today_sales|money }} <small>ل.س</small></div>
+    <div class="delta">{{ today.today_orders }} طلب · مبارح {{ today.yesterday_sales|money }}</div></div>
+  <div class="tile"><div class="label">مبيعات الفترة</div>
+    <div class="value">{{ kpis.sales|money }} <small>ل.س</small></div>
+    <div class="delta">بمعدّل {{ kpis.per_day|money }} باليوم · {{ kpis.days }} يوم</div></div>
+  <div class="tile"><div class="label">عدد الطلبات المدفوعة</div>
+    <div class="value">{{ kpis.orders }}</div>
+    <div class="delta">{{ kpis.cancelled }} ملغى · {{ kpis.open }} مفتوح</div></div>
+  <div class="tile"><div class="label">متوسط الفاتورة</div>
+    <div class="value">{{ kpis.avg_ticket|money }} <small>ل.س</small></div>
+    <div class="delta">خصومات {{ kpis.discount|money }}</div></div>
+</div>
+
+<div class="card">
+  <h2>المبيعات اليومية (ل.س)</h2>
+  {{ daily|json_script:"daily-data" }}
+  <div class="chart" data-chart="columns" data-source="daily-data" data-value="sales" data-label="date" data-unit="ل.س" data-tip="طلب" data-title="المبيعات اليومية"></div>
+  <details class="table-view"><summary>عرض كجدول</summary>
+    <table><tr><th>اليوم</th><th class="num">المبيعات</th><th class="num">الطلبات</th></tr>
+    {% for d in daily %}<tr><td>{{ d.date }}</td><td class="num">{{ d.sales|money }}</td><td class="num">{{ d.orders }}</td></tr>{% endfor %}</table>
+  </details>
+</div>
+
+<div class="grid g2">
+  <div class="card">
+    <h2>أكثر الأصناف مبيعاً (بالكمية)</h2>
+    {% if top %}<div class="hbars">
+      {% for t in top %}<div class="row" title="{{ t.name }}: {{ t.qty }} · {{ t.amount|money }} ل.س">
+        <div class="name">{{ t.name }}</div>
+        <div class="track"><div class="lane"><div class="fill" style="width: {{ t.pct }}%"></div></div><span class="v">{{ t.qty }}</span></div>
+      </div>{% endfor %}
+    </div>
+    <details class="table-view"><summary>عرض كجدول</summary>
+      <table><tr><th>الصنف</th><th class="num">الكمية</th><th class="num">المبلغ</th></tr>
+      {% for t in top %}<tr><td>{{ t.name }}</td><td class="num">{{ t.qty }}</td><td class="num">{{ t.amount|money }}</td></tr>{% endfor %}</table>
+    </details>
+    {% else %}<div class="empty">ما في مبيعات بهالفترة</div>{% endif %}
+  </div>
+  <div class="card">
+    <h2>المبيعات حسب الساعة (ل.س)</h2>
+    {{ hourly|json_script:"hourly-data" }}
+    <div class="chart" data-chart="columns" data-source="hourly-data" data-value="sales" data-label="hour" data-unit="ل.س" data-tip="طلب" data-title="المبيعات حسب الساعة"></div>
+    <p class="muted" style="font-size:13px;margin:6px 0 0">بتعرف أوقات الذروة لترتّب عدد الموظفين.</p>
+  </div>
+</div>
+
+<div class="grid g3">
+  <div class="card">
+    <h2>طرق الدفع</h2>
+    <table>
+      <tr><td>نقدي ليرة</td><td class="num">{{ pays.cash_syp|money }}</td></tr>
+      <tr><td>نقدي دولار</td><td class="num">${{ pays.cash_usd|usdfmt }} <span class="muted">≈ {{ pays.cash_usd_syp|money }}</span></td></tr>
+      <tr><td>بطاقة / تحويل</td><td class="num">{{ pays.card|money }}</td></tr>
+      {% if pays.teryaq %}<tr><td>ترياق بنك</td><td class="num">{{ pays.teryaq|money }}</td></tr>{% endif %}
+      <tr><td class="muted">باقي رجع للزبائن</td><td class="num muted">− {{ pays.change|money }}</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h2>حسب الموظف</h2>
+    <table>{% for s in by_staff %}<tr><td>{{ s.created_by__display_name|default:'طلبات الزبائن (أونلاين)' }}</td><td class="num">{{ s.sales|money }}</td><td class="num muted">{{ s.orders }} طلب</td></tr>
+    {% empty %}<tr><td class="empty">—</td></tr>{% endfor %}</table>
+  </div>
+  <div class="card">
+    <h2>{% if by_branch|length > 1 %}حسب الفرع{% else %}حسب نوع الطلب{% endif %}</h2>
+    <table>
+    {% if by_branch|length > 1 %}{% for b in by_branch %}<tr><td>{{ b.branch__name }}</td><td class="num">{{ b.sales|money }}</td><td class="num muted">{{ b.orders }}</td></tr>{% endfor %}
+    {% else %}{% for t in by_type %}<tr><td>{{ t.type }}</td><td class="num">{{ t.sales|money }}</td><td class="num muted">{{ t.orders }} طلب</td></tr>{% empty %}<tr><td class="empty">—</td></tr>{% endfor %}{% endif %}
+    </table>
+  </div>
+</div>
+{% endblock %}

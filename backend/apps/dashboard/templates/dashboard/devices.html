@@ -1,0 +1,22 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}الأجهزة{% endblock %}
+{% block main %}
+<h1>الأجهزة</h1>
+<p class="sub">كل تابلت أو كاشير لازم يتسجّل مرة وحدة. فيك تسجّلو من التطبيق نفسو بحسابك، أو من هون وتنسخ المفتاح.</p>
+{% if new_key %}<div class="card" style="border-color:var(--accent)">
+  <h2>انسجّل الجهاز ✓</h2><p>هالمفتاح بيطلع مرة وحدة بس. حطّو بالجهاز:</p><code class="key">{{ new_key }}</code></div>{% endif %}
+<div class="card"><table>
+  <tr><th>الجهاز</th><th>الفرع</th><th>آخر اتصال</th><th>الحالة</th><th></th></tr>
+  {% for d in devices %}<tr class="{% if not d.is_active %}soldout{% endif %}">
+    <td><b>{{ d.name }}</b></td><td>{{ d.branch.name }}</td>
+    <td class="muted">{{ d.last_seen_at|date:"Y/m/d H:i"|default:"—" }}</td>
+    <td>{% if d.is_active %}<span class="pill ok">شغّال</span>{% else %}<span class="pill">موقوف</span>{% endif %}</td>
+    <td>{% if d.is_active %}<form method="post" action="{% url 'dash:device_deactivate' r.id d.id %}" onsubmit="return confirm('إيقاف «{{ d.name }}»؟ رح يطلع كل يلي عليه، ويحتاج تسجيل من جديد.')">{% csrf_token %}<button class="btn sm danger">إيقاف</button></form>{% endif %}</td>
+  </tr>{% empty %}<tr><td class="empty">ما في أجهزة</td></tr>{% endfor %}
+</table></div>
+<div class="card"><h2>تسجيل جهاز</h2>
+  <form class="bar" method="post" style="margin:0">{% csrf_token %}
+    <input name="name" placeholder="اسم الجهاز، مثلاً: كاشير 2" required>
+    <select name="branch">{% for b in branches %}{% if b.is_active %}<option value="{{ b.id }}">{{ b.name }}</option>{% endif %}{% endfor %}</select>
+    <button class="btn">تسجيل</button></form></div>
+{% endblock %}

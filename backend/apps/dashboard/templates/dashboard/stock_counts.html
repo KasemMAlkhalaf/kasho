@@ -1,0 +1,23 @@
+{% extends 'dashboard/base.html' %}{% load kasho %}
+{% block title %}الجرد{% endblock %}
+{% block main %}
+<div class="bar"><div class="grow"><h1>المستودع</h1></div>{% include 'dashboard/_branch_pick.html' %}</div>
+{% include 'dashboard/_stock_tabs.html' %}
+<p class="sub">عدّ يلي عالرفوف واكتبو. يلي بتتركو فاضي ما بيتغيّر. بعد الحفظ المخزون بيصير متل العدّ، والفرق بينسجل (نقص أو زيادة).{% if branches|length > 1 %} الفرع: <b>{{ branch.name }}</b>.{% endif %}</p>
+{% if rows %}<form class="card" method="post">{% csrf_token %}<input type="hidden" name="branch" value="{{ branch.id }}">
+  <table>
+    <tr><th>المادة</th><th class="num">المفروض حسب النظام</th><th>العدّ الفعلي</th></tr>
+    {% for i, q in rows %}<tr><td><b>{{ i.name }}</b></td><td class="num">{{ q|qty }} {{ i.get_unit_display }}</td>
+      <td><input name="c_{{ i.id }}" dir="ltr" inputmode="decimal" style="width:120px"> <span class="muted">{{ i.get_unit_display }}</span></td></tr>{% endfor %}
+  </table>
+  <div class="bar" style="margin-top:12px"><input name="note" placeholder="ملاحظة (مثلاً: جرد آخر الشهر)" style="flex:1"><button class="btn">حفظ الجرد</button></div>
+</form>{% else %}<div class="card empty">ما في مواد. <a href="{% url 'dash:materials' r.id %}">ضيف المواد أول</a>.</div>{% endif %}
+<div class="card"><h2>جرودات سابقة</h2><table>
+  {% for c in history %}<tr><td>{{ c.created_at|date:"Y/m/d H:i" }}<br><span class="muted">{{ c.branch.name }} · {{ c.created_by.name|default:"" }}{% if c.note %} · {{ c.note }}{% endif %}</span></td>
+    <td class="num">{% if c.value_diff < 0 %}<span class="pill bad">نقص {{ c.value_diff|absmoney }} ل.س</span>{% elif c.value_diff > 0 %}<span class="pill warn">زيادة {{ c.value_diff|money }} ل.س</span>{% else %}<span class="pill ok">مطابق</span>{% endif %}</td>
+    <td><details><summary class="muted" style="cursor:pointer">التفاصيل</summary>
+      {% for l in c.lines.all %}<div>{{ l.ingredient.name }}: المفروض {{ l.expected|qty }} · انعدّ {{ l.counted|qty }}{% if l.diff %} · <b style="color:{% if l.diff < 0 %}var(--accent){% else %}var(--warn){% endif %}">{{ l.diff|qty }} ({{ l.value|money }} ل.س)</b>{% endif %}</div>{% endfor %}
+    </details></td></tr>
+  {% empty %}<tr><td class="empty">ما في جرودات</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

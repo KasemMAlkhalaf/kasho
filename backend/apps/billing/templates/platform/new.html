@@ -1,0 +1,27 @@
+{% extends 'platform/base.html' %}{% load kasho %}
+{% block title %}مطعم جديد{% endblock %}
+{% block main %}
+<h1>فتح حساب لمطعم جديد</h1>
+<p class="sub">بينعمل المطعم مع فرع رئيسي، وصاحب المطعم بيدخل على لوحتو وعلى التطبيق برقم هاتفو وكلمة المرور.</p>
+<form method="post" class="grid g2">{% csrf_token %}
+  <div class="card">
+    <h2>المطعم</h2>
+    <div class="field"><label>اسم المطعم</label><input name="name" required value="{{ post.name|default:'' }}"></div>
+    <div class="field"><label>هاتف المطعم <span class="hint">اختياري</span></label><input name="phone" dir="ltr" value="{{ post.phone|default:'' }}"></div>
+    <div class="field"><label>العنوان</label><input name="address" placeholder="مثلاً: حلب - الفرقان" value="{{ post.address|default:'' }}"></div>
+    <div class="grid g2" style="gap:10px">
+      <div class="field"><label>الخطة</label>
+        <select name="plan">{% for p in plans %}<option value="{{ p.id }}" {% if post.plan == p.id|stringformat:'s' %}selected{% endif %}>{{ p.name }} · ${{ p.price_usd|usdfmt }}</option>{% endfor %}</select></div>
+      <div class="field"><label>أيام التجربة المجانية</label><input name="trial_days" type="number" min="0" max="90" value="{{ post.trial_days|default:'14' }}"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>صاحب المطعم</h2>
+    <div class="field"><label>رقم الموبايل</label><input name="owner_phone" dir="ltr" required placeholder="09xxxxxxxx" value="{{ post.owner_phone|default:'' }}"></div>
+    <div class="field"><label>الاسم</label><input name="owner_name" value="{{ post.owner_name|default:'' }}"></div>
+    <div class="field"><label>كلمة المرور <span class="hint">8 أحرف على الأقل، مو كلها أرقام</span></label><input name="password" type="text" autocomplete="off" dir="ltr"></div>
+    <p class="hint">إذا الرقم عندو حساب من قبل (مثلاً عندو مطعم تاني)، منربطو فيه وما منغيّر كلمة مرورو.</p>
+    <button class="btn">فتح الحساب</button>
+  </div>
+</form>
+{% endblock %}

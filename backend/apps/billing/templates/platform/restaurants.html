@@ -1,0 +1,28 @@
+{% extends 'platform/base.html' %}{% load kasho %}
+{% block title %}المطاعم{% endblock %}
+{% block main %}
+<div class="bar"><div class="grow"><h1>المطاعم</h1></div><a class="btn" href="{% url 'plat:new' %}">➕ مطعم جديد</a></div>
+
+<nav class="tabs">
+  <a href="?{% if q %}q={{ q|urlencode }}{% endif %}" class="{% if not status %}on{% endif %}">الكل<small>{{ total }}</small></a>
+  {% for value, label in statuses %}<a href="?status={{ value }}{% if q %}&q={{ q|urlencode }}{% endif %}" class="{% if status == value %}on{% endif %}">{{ label }}<small>{% for k, n in counts.items %}{% if k == value %}{{ n }}{% endif %}{% endfor %}</small></a>{% endfor %}
+</nav>
+<form class="bar" method="get">
+  {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+  <input name="q" value="{{ q }}" placeholder="ابحث باسم المطعم أو رقم الهاتف" style="flex:1;max-width:380px">
+  <button class="btn dark">بحث</button>
+</form>
+
+<div class="card"><table>
+  <tr><th>المطعم</th><th>صاحب المطعم</th><th>الحالة</th><th>الخطة</th><th>مغطّى لغاية</th><th class="num">طلبات 30 يوم</th><th>آخر طلب</th></tr>
+  {% for row in rows %}{% with s=row.s %}<tr>
+    <td><a class="row-link" href="{% url 'plat:restaurant' s.restaurant_id %}">{{ s.restaurant.name }}</a><br><span class="muted">{{ s.restaurant.address|default:"" }}{% if row.branches > 1 %} · {{ row.branches }} فروع{% endif %}</span></td>
+    <td>{% if row.owner %}{{ row.owner.display_name }}<br><span class="muted" dir="ltr">{{ row.owner.user.phone }}</span>{% else %}—{% endif %}</td>
+    <td><span class="pill {{ s.status|pillclass }}">{{ s.get_status_display }}</span></td>
+    <td>{{ s.plan.name|default:"—" }}{% if s.plan %}<br><span class="muted">${{ s.plan.price_usd|usdfmt }}/شهر</span>{% endif %}</td>
+    <td>{{ s.access_until|date:"Y/m/d" }}<br><span class="muted">{% if s.days_left > 0 %}باقي {{ s.days_left }} يوم{% else %}خلص من {{ s.days_over }} يوم{% endif %}</span></td>
+    <td class="num">{{ row.u.n30|default:0 }}</td>
+    <td class="muted">{{ row.u.last|date:"Y/m/d"|default:"—" }}</td>
+  </tr>{% endwith %}{% empty %}<tr><td class="empty" colspan="7">ما في مطاعم بهالبحث</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

@@ -1,0 +1,104 @@
+{% extends 'platform/base.html' %}{% load kasho %}
+{% block title %}{{ r.name }}{% endblock %}
+{% block main %}
+<p style="margin:0 0 6px"><a href="{% url 'plat:restaurants' %}" class="muted">→ كل المطاعم</a></p>
+<div class="bar">
+  <div class="grow"><h1>{{ r.name }} <span class="pill {{ sub.status|pillclass }}" style="vertical-align:middle">{{ sub.get_status_display }}</span></h1>
+    <p class="sub" style="margin:0">{{ r.address|default:"" }}{% if r.phone %} · <span dir="ltr">{{ r.phone }}</span>{% endif %} · انضم {{ r.created_at|date:"Y/m/d" }}</p></div>
+</div>
+{% with w=sub.warning %}{% if w %}<div class="banner {% if sub.is_blocked %}bad{% endif %}">{{ w }}{% if sub.suspended_reason %} السبب: {{ sub.suspended_reason }}{% endif %}</div>{% endif %}{% endwith %}
+
+<div class="grid g4" style="margin-bottom:16px">
+  <div class="tile"><div class="label">مغطّى لغاية</div>
+    <div class="value">{{ sub.access_until|date:"Y/m/d" }}</div>
+    <div class="delta">{% if sub.days_left > 0 %}باقي {{ sub.days_left }} يوم{% else %}خلص من {{ sub.days_over }} يوم{% endif %}</div></div>
+  <div class="tile"><div class="label">الخطة</div>
+    <div class="value">{{ sub.plan.name|default:"—" }}</div>
+    <div class="delta">{% if sub.plan %}${{ sub.plan.price_usd|usdfmt }} بالشهر{% endif %}</div></div>
+  <div class="tile"><div class="label">طلبات آخر 30 يوم</div>
+    <div class="value">{{ u.n30|default:0 }}</div>
+    <div class="delta">{{ u.sales30|default:0|money }} ل.س مبيعات</div></div>
+  <div class="tile"><div class="label">آخر طلب</div>
+    <div class="value" style="font-size:20px">{{ u.last|date:"Y/m/d"|default:"—" }}</div>
+    <div class="delta">{{ u.last|date:"H:i"|default:"ما في طلبات لسا" }}</div></div>
+</div>
+
+<div class="grid g2">
+  <form class="card" method="post" action="{% url 'plat:restaurant_action' r.id %}">{% csrf_token %}<input type="hidden" name="do" value="payment">
+    <h2>💰 تسجيل دفعة</h2>
+    <div class="grid g2" style="gap:10px">
+      <div class="field"><label>عدد الأشهر</label>
+        <select name="months">{% for n in month_choices %}<option value="{{ n }}">{{ n }} شهر</option>{% endfor %}</select></div>
+      <div class="field"><label>الطريقة</label>
+        <select name="method">{% for v, l in methods %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+      <div class="field"><label>المبلغ</label><input name="amount" dir="ltr" inputmode="decimal" required value="{{ sub.plan.price_usd|usdfmt }}"></div>
+      <div class="field"><label>العملة</label>
+        <select name="currency"><option value="USD">دولار</option><option value="SYP">ليرة سورية</option></select></div>
+    </div>
+    <div class="field"><label>ملاحظة <span class="hint">اختياري، مثلاً رقم الحوالة</span></label><input name="note"></div>
+    <p class="hint" style="margin-top:-6px">المدة الجديدة بتبلّش بعد {{ sub.access_until|date:"Y/m/d" }}{% if sub.days_left <= 0 %}، أو من اليوم إذا كان خالص{% endif %}.</p>
+    <button class="btn">تسجيل الدفعة</button>
+  </form>
+
+  <div class="card">
+    <h2>⚙️ الاشتراك</h2>
+    <dl class="facts" style="margin-bottom:14px">
+      <dt>آخر يوم تجريبي</dt><dd>{{ sub.trial_ends|date:"Y/m/d" }}</dd>
+      <dt>مدفوع لغاية</dt><dd>{{ sub.paid_until|date:"Y/m/d"|default:"ما دفع لسا" }}</dd>
+      <dt>الفروع</dt><dd>{{ active_branches }}{% if sub.plan.max_branches %} من {{ sub.plan.max_branches }}{% endif %}</dd>
+      <dt>الأجهزة الشغّالة</dt><dd>{{ active_devices }}{% if sub.plan.max_devices %} من {{ sub.plan.max_devices }}{% endif %}</dd>
+      <dt>الموظفين</dt><dd>{{ staff_count }}</dd>
+    </dl>
+    <form class="bar" method="post" action="{% url 'plat:restaurant_action' r.id %}">{% csrf_token %}<input type="hidden" name="do" value="plan">
+      <select name="plan" style="flex:1">{% for p in plans %}<option value="{{ p.id }}" {% if p.id == sub.plan_id %}selected{% endif %}>{{ p.name }} · ${{ p.price_usd|usdfmt }}{% if not p.is_active %} (موقفة){% endif %}</option>{% endfor %}</select>
+      <button class="btn sm ghost">تغيير الخطة</button></form>
+    <form class="bar" method="post" action="{% url 'plat:restaurant_action' r.id %}">{% csrf_token %}<input type="hidden" name="do" value="trial">
+      <input name="days" type="number" min="1" max="90" value="7" style="width:90px"><span class="muted">يوم</span>
+      <button class="btn sm ghost">تمديد التجربة</button></form>
+    {% if sub.suspended %}
+    <form method="post" action="{% url 'plat:restaurant_action' r.id %}">{% csrf_token %}<input type="hidden" name="do" value="resume">
+      <button class="btn dark">▶ إعادة تشغيل المطعم</button></form>
+    {% else %}
+    <form class="bar" method="post" action="{% url 'plat:restaurant_action' r.id %}" onsubmit="return confirm('إيقاف «{{ r.name }}»؟ كل الموظفين رح يطلعوا من الأجهزة وما بيقدروا يبيعوا.')">{% csrf_token %}<input type="hidden" name="do" value="suspend">
+      <input name="reason" placeholder="سبب الإيقاف" style="flex:1"><button class="btn sm danger">إيقاف المطعم</button></form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <h2>الدفعات</h2>
+  <table>
+    <tr><th>التاريخ</th><th class="num">المبلغ</th><th>المدة</th><th>الطريقة</th><th>ملاحظة</th><th>سجّلها</th><th></th></tr>
+    {% for p in payments %}<tr class="{% if p.voided %}void{% endif %}">
+      <td>{{ p.paid_on|date:"Y/m/d" }}</td>
+      <td class="num"><b>{% if p.currency == 'USD' %}${{ p.amount|usdfmt }}{% else %}{{ p.amount|money }} ل.س{% endif %}</b></td>
+      <td>{{ p.months }} شهر<br><span class="muted">{{ p.period_start|date:"Y/m/d" }} ← {{ p.period_end|date:"Y/m/d" }}</span></td>
+      <td>{{ p.get_method_display }}</td><td class="muted">{{ p.note }}</td><td class="muted">{{ p.recorded_by.name|default:"—" }}</td>
+      <td>{% if p == latest %}<form method="post" action="{% url 'plat:restaurant_action' r.id %}" onsubmit="return confirm('إلغاء هالدفعة؟ تاريخ الاشتراك رح يرجع متل ما كان.')">{% csrf_token %}<input type="hidden" name="do" value="void"><input type="hidden" name="payment" value="{{ p.id }}"><button class="btn sm danger">إلغاء</button></form>{% elif p.voided %}<span class="pill">ملغاة</span>{% endif %}</td>
+    </tr>{% empty %}<tr><td class="empty" colspan="7">ما في دفعات لسا</td></tr>{% endfor %}
+  </table>
+</div>
+
+<div class="grid g2">
+  <div class="card">
+    <h2>أصحاب الحساب</h2>
+    <table>
+      {% for m in managers %}<tr class="{% if not m.is_active %}soldout{% endif %}"><td><b>{{ m.display_name }}</b> <span class="muted">· {{ m.get_role_display }}</span></td><td class="num" dir="ltr">{{ m.user.phone|default:"" }}</td></tr>{% endfor %}
+    </table>
+    <h2 style="margin-top:18px">الأجهزة</h2>
+    <table>
+      {% for d in devices %}<tr class="{% if not d.is_active %}soldout{% endif %}"><td><b>{{ d.name }}</b> <span class="muted">· {{ d.branch.name }}</span></td><td class="muted num">{{ d.last_seen_at|date:"Y/m/d H:i"|default:"ما اتصل" }}</td></tr>{% empty %}<tr><td class="empty">ما في أجهزة</td></tr>{% endfor %}
+    </table>
+  </div>
+  <div class="card">
+    <h2>ملاحظات</h2>
+    <form method="post" action="{% url 'plat:restaurant_action' r.id %}">{% csrf_token %}<input type="hidden" name="do" value="notes">
+      <textarea name="notes" placeholder="أي شي بدك تتذكرو عن هالزبون" style="min-height:90px">{{ sub.notes }}</textarea>
+      <button class="btn sm ghost" style="margin-top:8px">حفظ</button></form>
+    <h2 style="margin-top:18px">السجل</h2>
+    <ul class="log">
+      {% for e in events %}<li><time>{{ e.at|date:"Y/m/d H:i" }}</time><span>{{ e.text }}{% if e.by %} <span class="muted">· {{ e.by.name }}</span>{% endif %}</span></li>{% empty %}<li class="muted">فاضي</li>{% endfor %}
+    </ul>
+  </div>
+</div>
+{% endblock %}

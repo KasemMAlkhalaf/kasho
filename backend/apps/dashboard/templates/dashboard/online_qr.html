@@ -1,0 +1,20 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}QR الطاولات{% endblock %}
+{% block main %}
+<div class="bar noprint"><div class="grow"><h1>QR الطاولات</h1></div><button class="btn" onclick="print()">🖨️ طباعة</button></div>
+{% with tab='qr' %}{% include 'dashboard/_online_tabs.html' %}{% endwith %}
+{% if not s.qr_enabled %}<div class="card noprint" style="background:#fff3df">الطلب من QR متوقف هلق: الزبون رح يشوف المنيو بس. شغّلو من <a href="{% url 'dash:online' r.id %}">الإعدادات</a>.</div>{% endif %}
+<p class="sub noprint">كل طاولة إلها رمز ما بينخمّن. إذا حدا صوّر الرمز وصار يطلب من برا، غيّرو من هون واطبع الجديد.</p>
+{% for f, tables in floors %}
+  <h2 style="margin-top:18px">{{ f.name }}{% if branches|length > 1 %} · {{ f.branch.name }}{% endif %}</h2>
+  <div class="qr-sheet">{% for t, url in tables %}
+    <div class="qr-card"><small>{{ r.name }}</small><b>طاولة {{ t.name }}</b>
+      <img src="/api/public/qr.svg?d={{ url|urlencode }}" alt="QR"><div style="font-weight:700">امسح واطلب 📲</div>
+      <form method="post" action="{% url 'dash:online_qr_reset' r.id t.id %}" class="noprint" style="margin-top:6px">{% csrf_token %}
+        <a class="muted" href="{{ url }}" target="_blank" style="font-size:12px">فتح</a> ·
+        <button class="btn sm ghost" style="font-size:12px;padding:2px 8px" onclick="return confirm('تغيير رمز الطاولة؟ القديم ما عاد يشتغل.')">رمز جديد</button></form></div>
+  {% endfor %}</div>
+{% empty %}<div class="card empty">ما في طاولات. ارسم الصالة من تطبيق الكاشير (الصالة ← تعديل).</div>{% endfor %}
+<h2 style="margin-top:22px">رابط المطعم (للتوصيل والاستلام)</h2>
+<div class="qr-sheet"><div class="qr-card"><b style="font-size:18px">{{ r.name }}</b><img src="/api/public/qr.svg?d={{ link|urlencode }}" alt="QR"><small dir="ltr">{{ link }}</small></div></div>
+{% endblock %}

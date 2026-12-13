@@ -1,0 +1,21 @@
+{% extends 'dashboard/base.html' %}{% load kasho %}
+{% block title %}الوصفات{% endblock %}
+{% block main %}
+<div class="bar"><div class="grow"><h1>المستودع</h1></div><a class="btn ghost" href="{% url 'dash:modifier_recipes' r.id %}">وصفات الإضافات</a></div>
+{% include 'dashboard/_stock_tabs.html' %}
+<p class="sub">الوصفة = شو بياخد الصنف من المواد. مع كل بيعة بتنخصم من المستودع، ومنها منعرف كلفة الصحن وربحو. الصنف بلا وصفة ما بيخصم شي.</p>
+{% for c, rows in cats %}<div class="card">
+  <h2>{{ c.name }}</h2>
+  <table>
+    <tr><th>الصنف</th><th class="num">السعر</th><th class="num">كلفة المواد</th><th class="num">الربح</th><th class="num">نسبة الكلفة</th><th></th></tr>
+    {% for x in rows %}<tr>
+      <td><b>{{ x.item.name }}</b>{% if x.size %} <span class="muted">· {{ x.size }}</span>{% endif %}</td>
+      <td class="num">{{ x.price|money }}</td>
+      <td class="num">{% if x.has %}{{ x.cost|money }}{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td class="num">{% if x.has %}{{ x.price|sub:x.cost|money }}{% endif %}</td>
+      <td class="num">{% if x.has and x.pct is not None %}<span class="pill {% if x.pct > 40 %}bad{% elif x.pct > 30 %}warn{% else %}ok{% endif %}">{{ x.pct }}%</span>{% endif %}</td>
+      <td>{% if x.first %}<a class="btn sm ghost" href="{% url 'dash:recipe_edit' r.id x.item.id %}">{% if x.has %}تعديل{% else %}+ وصفة{% endif %}</a>{% endif %}</td>
+    </tr>{% endfor %}
+  </table>
+</div>{% endfor %}
+{% endblock %}

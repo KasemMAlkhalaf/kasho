@@ -1,0 +1,35 @@
+{% extends 'dashboard/base.html' %}{% load kasho %}
+{% block title %}سجل الدوام{% endblock %}
+{% block main %}
+{% include 'dashboard/_payroll_tabs.html' %}
+<div class="card"><h2>بالدوام هلق</h2>
+  {% for a in now_in %}<span class="pill ok" style="margin:2px">{{ a.membership.display_name }} · من {{ a.check_in|date:'H:i' }}</span>
+  {% empty %}<span class="muted">ما حدا مسجّل حضور.</span>{% endfor %}
+  <p class="hint">الموظف بيسجّل حضور وانصراف من جهاز الكاشير برمز الـ PIN تبعو (زر «⏰ حضور / انصراف» بشاشة الدخول).</p>
+</div>
+<form class="bar" method="get"><input type="hidden" name="month" value="{{ month|date:'Y-m' }}">
+  <select name="m" onchange="this.form.submit()"><option value="">كل الموظفين</option>{% for p in people %}<option value="{{ p.id }}" {% if who == p.id|stringformat:'s' %}selected{% endif %}>{{ p.display_name }}</option>{% endfor %}</select></form>
+<div class="card"><table>
+  <tr><th>الموظف</th><th>الحضور</th><th>الانصراف</th><th class="num">ساعات</th><th>ملاحظة</th><th></th></tr>
+  {% for a in records %}<tr>
+    <td><b>{{ a.membership.display_name }}</b>{% if a.branch %}<br><span class="muted">{{ a.branch.name }}</span>{% endif %}</td>
+    <td><input form="att{{ a.id }}" type="datetime-local" name="check_in" value="{{ a.check_in|date:'Y-m-d\TH:i' }}"></td>
+    <td><input form="att{{ a.id }}" type="datetime-local" name="check_out" value="{% if a.check_out %}{{ a.check_out|date:'Y-m-d\TH:i' }}{% endif %}">
+      {% if not a.check_out %}<br>{% if a.forgot %}<span class="pill bad">نسي الانصراف</span>{% else %}<span class="pill ok">بالدوام</span>{% endif %}{% endif %}</td>
+    <td class="num">{% if a.hours is not None %}{{ a.hours|qty }}{% else %}—{% endif %}</td>
+    <td><input form="att{{ a.id }}" name="note" value="{{ a.note }}" style="width:140px">{% if a.edited_by %}<br><span class="muted">عدّلو {{ a.edited_by.name }}</span>{% endif %}</td>
+    <td><form id="att{{ a.id }}" method="post" action="{% url 'dash:attendance_action' r.id %}" style="margin:0">{% csrf_token %}
+      <input type="hidden" name="id" value="{{ a.id }}"><input type="hidden" name="month" value="{{ month|date:'Y-m' }}">{% if who %}<input type="hidden" name="m" value="{{ who }}">{% endif %}
+      <button class="btn sm" name="do" value="edit">حفظ</button>
+      <button class="btn sm ghost" name="do" value="delete" onclick="return confirm('حذف السجل؟')">✕</button></form></td>
+  </tr>{% empty %}<tr><td class="empty" colspan="6">ما في دوام بهالشهر</td></tr>{% endfor %}
+</table></div>
+<form class="card" method="post" action="{% url 'dash:attendance_action' r.id %}" style="max-width:760px">{% csrf_token %}
+  <input type="hidden" name="do" value="add"><input type="hidden" name="month" value="{{ month|date:'Y-m' }}">{% if who %}<input type="hidden" name="m" value="{{ who }}">{% endif %}
+  <h2>إضافة دوام يدوي</h2>
+  <div class="bar"><select name="membership">{% for p in people %}<option value="{{ p.id }}" {% if who == p.id|stringformat:'s' %}selected{% endif %}>{{ p.display_name }}</option>{% endfor %}</select>
+    <label style="margin:0">من</label><input type="datetime-local" name="check_in" required>
+    <label style="margin:0">لـ</label><input type="datetime-local" name="check_out"></div>
+  <div class="bar"><input name="note" placeholder="ملاحظة" style="flex:1"><button class="btn">إضافة</button></div>
+</form>
+{% endblock %}

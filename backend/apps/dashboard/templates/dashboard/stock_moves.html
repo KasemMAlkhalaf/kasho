@@ -1,0 +1,23 @@
+{% extends 'dashboard/base.html' %}{% load kasho %}
+{% block title %}سجل الحركات{% endblock %}
+{% block main %}
+<h1>المستودع</h1>
+{% include 'dashboard/_stock_tabs.html' %}
+<form class="bar" method="get">
+  {% if branches|length > 1 %}<select name="branch"><option value="">كل الفروع</option>{% for b in branches %}<option value="{{ b.id }}" {% if f.branch == b.id|stringformat:'s' %}selected{% endif %}>{{ b.name }}</option>{% endfor %}</select>{% endif %}
+  <select name="ingredient"><option value="">كل المواد</option>{% for i in ingredients %}<option value="{{ i.id }}" {% if f.ingredient == i.id|stringformat:'s' %}selected{% endif %}>{{ i.name }}</option>{% endfor %}</select>
+  <select name="kind"><option value="">كل الحركات</option>{% for v, l in kinds %}<option value="{{ v }}" {% if f.kind == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <button class="btn dark">عرض</button>
+</form>
+<div class="card"><table>
+  <tr><th>الوقت</th><th>المادة</th><th>الحركة</th><th class="num">الكمية</th><th class="num">القيمة</th><th>تفاصيل</th></tr>
+  {% for m in moves %}<tr>
+    <td class="muted">{{ m.at|date:"Y/m/d H:i" }}</td>
+    <td><b>{{ m.ingredient.name }}</b>{% if branches|length > 1 %}<br><span class="muted">{{ m.branch.name }}</span>{% endif %}</td>
+    <td>{{ m.get_kind_display }}</td>
+    <td class="num" style="color:{% if m.qty < 0 %}var(--accent){% else %}var(--ok){% endif %}"><b>{% if m.qty > 0 %}+{% endif %}{{ m.qty|qty }}</b> {{ m.ingredient.get_unit_display }}</td>
+    <td class="num muted">{{ m.value|money }}</td>
+    <td class="muted">{% if m.order %}طلب #{{ m.order.number }} {% endif %}{{ m.note }}{% if m.by %} · {{ m.by.name }}{% endif %}</td>
+  </tr>{% empty %}<tr><td class="empty" colspan="6">ما في حركات</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

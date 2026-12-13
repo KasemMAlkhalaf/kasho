@@ -1,0 +1,16 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}مجموعة إضافات{% endblock %}
+{% block main %}
+<h1>{% if group %}«{{ group.name }}»{% else %}مجموعة إضافات جديدة{% endif %}</h1>
+<p class="sub"><a href="{% url 'dash:menu' r.id %}">← رجوع للمنيو</a></p>
+<form class="card" method="post" style="max-width:620px">{% csrf_token %}
+  <div class="field"><label>الاسم</label><input name="name" required placeholder="مثلاً: الإضافات، السكر، درجة الاستواء" value="{% if post %}{{ post.name }}{% else %}{{ group.name }}{% endif %}"></div>
+  <div class="grid g2">
+    <div class="field"><label>أقل اختيار <span class="hint">0 = اختياري</span></label><input name="min_select" type="number" min="0" value="{% if post %}{{ post.min_select }}{% elif group %}{{ group.min_select }}{% else %}0{% endif %}"></div>
+    <div class="field"><label>أكثر اختيار</label><input name="max_select" type="number" min="1" value="{% if post %}{{ post.max_select }}{% elif group %}{{ group.max_select }}{% else %}1{% endif %}"></div>
+  </div>
+  <div class="field"><label>الخيارات <span class="hint">كل خيار بسطر. للسعر الإضافي: «الاسم = السعر»</span></label>
+    <textarea name="modifiers" placeholder="ثوم زيادة = 2000&#10;بطاطا = 5000&#10;بدون بصل">{{ text }}</textarea></div>
+  <button class="btn">حفظ</button>
+</form>
+{% endblock %}

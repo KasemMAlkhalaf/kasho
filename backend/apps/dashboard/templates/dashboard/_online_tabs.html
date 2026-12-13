@@ -1,0 +1,5 @@
+<nav class="tabs noprint">
+  <a href="{% url 'dash:online' r.id %}" class="{% if tab == 'settings' %}on{% endif %}">الإعدادات</a>
+  <a href="{% url 'dash:online_orders' r.id %}" class="{% if tab == 'orders' %}on{% endif %}">الطلبات{% if pending_n %} <span class="pill warn">{{ pending_n }}</span>{% endif %}</a>
+  <a href="{% url 'dash:online_qr' r.id %}" class="{% if tab == 'qr' %}on{% endif %}">QR الطاولات</a>
+</nav>

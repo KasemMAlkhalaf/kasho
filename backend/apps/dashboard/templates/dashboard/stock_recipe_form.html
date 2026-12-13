@@ -1,0 +1,25 @@
+{% extends 'dashboard/base.html' %}{% load kasho %}
+{% block title %}وصفة {{ item.name }}{% endblock %}
+{% block main %}
+<h1>وصفة «{{ item.name }}»</h1>
+<p class="sub"><a href="{% url 'dash:recipes' r.id %}">← رجوع للوصفات</a> · الكمية لصحن واحد، بوحدة المادة.{% if sizes %} السطر «كل الأحجام» بينحسب لكل حجم، وسطر الحجم بينضاف فوقو.{% endif %}</p>
+{% if not ingredients %}<div class="card empty">ما في مواد. <a href="{% url 'dash:materials' r.id %}">ضيف المواد أول</a>.</div>{% else %}
+<form class="card" method="post" style="max-width:760px">{% csrf_token %}
+  <table>
+    <tr><th>المادة</th><th>الكمية</th>{% if sizes %}<th>الحجم</th>{% endif %}</tr>
+    {% for l in lines %}<tr>
+      <td><select name="ingredient"><option value="">— شيل —</option>{% for i in ingredients %}<option value="{{ i.id }}" {% if i.id == l.ingredient_id %}selected{% endif %}>{{ i.name }} ({{ i.get_unit_display }})</option>{% endfor %}</select></td>
+      <td><input name="qty" value="{{ l.qty|qty }}" dir="ltr" style="width:110px"></td>
+      {% if sizes %}<td><select name="size"><option value="">كل الأحجام</option>{% for s in sizes %}<option value="{{ s.id }}" {% if s.id == l.size_id %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select></td>{% else %}<input type="hidden" name="size" value="">{% endif %}
+    </tr>{% endfor %}
+    {% for _ in blanks %}<tr>
+      <td><select name="ingredient"><option value="">—</option>{% for i in ingredients %}<option value="{{ i.id }}">{{ i.name }} ({{ i.get_unit_display }})</option>{% endfor %}</select></td>
+      <td><input name="qty" dir="ltr" style="width:110px" placeholder="مثلاً 0.2"></td>
+      {% if sizes %}<td><select name="size"><option value="">كل الأحجام</option>{% for s in sizes %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></td>{% else %}<input type="hidden" name="size" value="">{% endif %}
+    </tr>{% endfor %}
+  </table>
+  <p class="hint">بدك أسطر أكتر؟ احفظ ورجاع افتحها، بيطلعلك أسطر فاضية جديدة.</p>
+  <div class="bar"><button class="btn">حفظ</button>
+    <span class="grow"></span>{% for name, cost in costs %}<span class="pill">{% if name %}{{ name }}: {% endif %}الكلفة الحالية {{ cost|money }} ل.س</span>{% endfor %}</div>
+</form>{% endif %}
+{% endblock %}

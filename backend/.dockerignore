@@ -1,0 +1,7 @@
+.venv
+db.sqlite3
+staticfiles
+media
+**/__pycache__
+.git
+deploy/.env

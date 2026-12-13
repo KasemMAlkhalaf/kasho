@@ -1,0 +1,18 @@
+{% extends 'dashboard/base.html' %}{% load static %}
+{% block title %}تسجيل الدخول{% endblock %}
+{% block body %}
+<div class="login">
+  <div style="width:100%;max-width:400px">
+    <div style="text-align:center"><img src="{% static 'dashboard/logo-dark.png' %}" alt="كاشو" style="height:230px;margin-bottom:-20px"></div>
+    <form class="box" method="post">{% csrf_token %}
+      <h1>لوحة صاحب المطعم</h1>
+      <p class="sub">ادخل برقم هاتفك وكلمة المرور.</p>
+      {% if demo %}<div class="msg" style="background:#FFF4E5;border:1px solid #F5C77E;color:#7A4B00">نسخة تجريبية: الهاتف <b dir="ltr">0933000000</b> وكلمة المرور <b dir="ltr">kasho-demo-2026</b>. رمز الكاشير بتطبيق الكاشير <b>1111</b>. البيانات بترجع متل ما كانت كل ليلة.</div>{% endif %}
+      {% if error %}<div class="msg error">{{ error }}</div>{% endif %}
+      <div class="field"><label>رقم الهاتف</label><input name="phone" inputmode="tel" dir="ltr" placeholder="09XXXXXXXX" required autofocus value="{{ request.POST.phone }}"></div>
+      <div class="field"><label>كلمة المرور</label><input name="password" type="password" required></div>
+      <button class="btn" style="width:100%;justify-content:center">دخول</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

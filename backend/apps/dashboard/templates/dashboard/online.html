@@ -1,0 +1,58 @@
+{% extends 'dashboard/base.html' %}{% load kasho %}
+{% block title %}طلبات الزبائن{% endblock %}
+{% block main %}
+<h1>طلبات الزبائن</h1>
+<p class="sub">الزبون بيفتح المنيو من موبايلو (من رابط المطعم أو من QR الطاولة)، بيطلب، وبيدفع بالمطعم أو من محفظتو بترياق بنك.</p>
+{% with tab='settings' %}{% include 'dashboard/_online_tabs.html' %}{% endwith %}
+<form method="post">{% csrf_token %}
+<div class="grid g2">
+  <div class="card">
+    <h2>🔗 رابط المطعم</h2>
+    <div class="copy"><code id="lnk">{{ link }}</code><button type="button" class="btn sm ghost" onclick="navigator.clipboard.writeText('{{ link }}');this.textContent='✓'">نسخ</button><a class="btn sm" href="{{ link }}" target="_blank">فتح</a></div>
+    <div class="field" style="margin-top:12px"><label>الاسم بالرابط <span class="hint">أحرف إنكليزية وأرقام</span></label>
+      <div class="bar" style="margin:0"><span class="muted" dir="ltr">{{ base }}/m/</span><input name="slug" value="{{ s.slug }}" dir="ltr" style="flex:1" required></div></div>
+    <div class="field"><label>رسالة للزبائن <span class="hint">بتطلع فوق المنيو</span></label><input name="message" value="{{ s.message }}" maxlength="200" placeholder="مثلاً: التوصيل لحد المزة والمالكي"></div>
+    <label class="sw"><input type="checkbox" name="app_enabled" {% if s.app_enabled %}checked{% endif %}><span>الطلب من رابط المطعم<small>الزبون بيطلب من بيتو أو من الطريق</small></span></label>
+    <label class="sw sub"><input type="checkbox" name="pickup_enabled" {% if s.pickup_enabled %}checked{% endif %}><span>استلام من المطعم</span></label>
+    <label class="sw sub"><input type="checkbox" name="delivery_enabled" {% if s.delivery_enabled %}checked{% endif %}><span>توصيل</span></label>
+    <div class="grid g2" style="gap:10px;margin-top:8px">
+      <div class="field"><label>أجرة التوصيل (ل.س)</label><input name="delivery_fee" value="{{ s.delivery_fee|floatformat:0 }}" dir="ltr"></div>
+      <div class="field"><label>أقل طلب للتوصيل</label><input name="min_order" value="{{ s.min_order|floatformat:0 }}" dir="ltr"></div>
+    </div>
+    {% if branches|length > 1 %}<div class="field"><label>الفرع يلي بيستلم طلبات الرابط</label><select name="branch">{% for b in branches %}{% if b.is_active %}<option value="{{ b.id }}" {% if s.order_branch.id == b.id %}selected{% endif %}>{{ b.name }}</option>{% endif %}{% endfor %}</select></div>{% endif %}
+    <p class="hint">طلبات الرابط بتوصل للكاشير ليقبلها أو يرفضها، إلا إذا الزبون دفع بترياق بنك: بتدخل عالمطبخ فوراً.</p>
+  </div>
+
+  <div class="card">
+    <h2>🍽️ QR الطاولات</h2>
+    <label class="sw"><input type="checkbox" name="qr_enabled" {% if s.qr_enabled %}checked{% endif %}><span>الزبون بيطلب من QR الطاولة<small>بيمسح الرمز يلي عالطاولة، بيشوف المنيو وبيطلب. إذا طفيتها بيضل يشوف المنيو بس.</small></span></label>
+    <label class="sw sub"><input type="checkbox" name="qr_approval" {% if s.qr_approval %}checked{% endif %}><span>الطلب بدو موافقة الكاشير<small>إذا طفيتها، الطلب بيروح عالمطبخ دغري (المدفوع بترياق دايماً دغري)</small></span></label>
+    <label class="sw sub"><input type="checkbox" name="qr_bill" {% if s.qr_bill %}checked{% endif %}><span>الزبون بيشوف فاتورة الطاولة ويدفعها من موبايلو</span></label>
+    <p style="margin-top:12px"><a class="btn dark" href="{% url 'dash:online_qr' r.id %}">🖨️ اطبع QR الطاولات ({{ tables }})</a></p>
+    <h2 style="margin-top:22px">💵 الدفع</h2>
+    <label class="sw"><input type="checkbox" name="pay_at_restaurant" {% if s.pay_at_restaurant %}checked{% endif %}><span>الدفع بالمطعم / عند الاستلام</span></label>
+    <label class="sw"><input type="checkbox" name="teryaq_enabled" {% if s.teryaq_enabled %}checked{% endif %} {% if not owner %}disabled{% endif %}><span>الدفع بترياق بنك<small>{% if s.teryaq_ready %}<b style="color:var(--ok)">جاهز</b>{% else %}بدو مفتاح من ترياق بنك (تحت){% endif %}</small></span></label>
+  </div>
+</div>
+
+<div class="card teryaq-box">
+  <h2>💳 ربط ترياق بنك</h2>
+  {% if owner %}
+  <ol style="line-height:2;margin-top:0">
+    <li>لازم يكون المطعم «تاجر» بترياق بنك (من تطبيق ترياق بنك ← حساب تاجر).</li>
+    <li>من التطبيق ← التاجر ← مفاتيح API ← مفتاح جديد. حط عنوان الإشعارات (webhook) هاد:
+      <div class="copy" style="margin:6px 0"><code>{{ webhook }}</code><button type="button" class="btn sm ghost" onclick="navigator.clipboard.writeText('{{ webhook }}');this.textContent='✓'">نسخ</button></div></li>
+    <li>انسخ المفتاح (secret) وسر الإشعارات (webhook secret) لهون واحفظ.</li>
+  </ol>
+  <div class="grid g2" style="gap:10px">
+    <div class="field"><label>مفتاح API</label><input name="teryaq_api_key" dir="ltr" placeholder="{{ masked_key|default:'key_id.secret' }}" autocomplete="off"></div>
+    <div class="field"><label>سر الإشعارات</label><input name="teryaq_webhook_secret" dir="ltr" placeholder="{{ masked_secret|default:'whsec_…' }}" autocomplete="off"></div>
+  </div>
+  {% if s.teryaq_api_key %}<label class="check"><input type="checkbox" name="forget_key"> امسح المفتاح من كاشو</label>{% endif %}
+  <p class="hint">المصاري بتنزل بمحفظة التاجر تبع المطعم بترياق بنك مباشرة، مو عند كاشو. ترياق بنك على: <span dir="ltr">{{ bank_url }}</span></p>
+  {% else %}<p class="muted">ربط ترياق بنك بيعملو صاحب المطعم.</p>{% endif %}
+</div>
+<div class="bar"><button class="btn">حفظ الإعدادات</button>
+  {% if owner and s.teryaq_api_key %}<button class="btn ghost" name="do" value="check" formnovalidate>جرّب الاتصال بترياق بنك</button>{% endif %}</div>
+</form>
+{% endblock %}
